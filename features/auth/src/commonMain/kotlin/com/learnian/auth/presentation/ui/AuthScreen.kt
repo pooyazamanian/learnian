@@ -35,12 +35,16 @@ import com.learnian.auth.presentation.mvi.AuthEffect
 import com.learnian.auth.presentation.mvi.AuthIntent
 import com.learnian.auth.presentation.mvi.AuthStep
 import com.learnian.auth.presentation.viewmodel.AuthViewModel
+import com.learnian.base.UiText
 import com.learnian.core.ui.component.card.ClayCard
+import com.learnian.core.ui.component.toast.ClayToastType
 import com.learnian.core.ui.component.toast.rememberClayToastHostState
 import com.learnian.core.ui.navigation.PlatformBackHandler
 import com.learnian.core.ui.theme.AppCorners
 import com.learnian.core.ui.theme.AppPaddings
 import com.learnian.core.ui.theme.ClayTheme
+import com.learnian.core.view.resources.Res
+import com.learnian.core.view.resources.auth_session_expired
 import com.learnian.ui.base.BaseScreen
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -55,6 +59,7 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun AuthScreen(
     onAuthSuccess: () -> Unit,
+    sessionExpired: Boolean = false,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(
         horizontal = AppPaddings.ScreenHorizontal,
@@ -81,6 +86,18 @@ fun AuthScreen(
                     onAuthSuccess()
                 }
             }
+        }
+    }
+
+    // A terminal 401 (expired or revoked session) lands here from `App`: restart the funnel and
+    // explain why the app jumped back to the login screen instead of staying on a signed-in tab.
+    LaunchedEffect(sessionExpired) {
+        if (sessionExpired) {
+            viewModel.dispatch(AuthIntent.ChangePhoneNumber)
+            toastHostState.showToast(
+                message = UiText.Resource(Res.string.auth_session_expired).asStringAsync(),
+                type = ClayToastType.Warning,
+            )
         }
     }
 

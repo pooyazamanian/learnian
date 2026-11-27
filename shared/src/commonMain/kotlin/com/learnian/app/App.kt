@@ -15,6 +15,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,7 +34,10 @@ import com.learnian.core.ui.navigation.AnimatedNavHost
 import com.learnian.core.ui.navigation.AppRoute
 import com.learnian.core.ui.navigation.PlatformBackHandler
 import com.learnian.core.ui.navigation.appRouteTransitionSpec
+import com.learnian.core.ui.navigation.isAuth
+import com.learnian.core.ui.navigation.isIntro
 import com.learnian.core.ui.navigation.isMainApp
+import com.learnian.core.ui.navigation.isSplash
 import com.learnian.core.ui.navigation.rememberAppNavigator
 import com.learnian.core.ui.theme.AppPlatformTheme
 import com.learnian.core.ui.theme.AppTypography
@@ -69,6 +73,23 @@ fun App() {
         val navigator = rememberAppNavigator(AppRoute.Splash)
         val currentRoute = navigator.currentRoute
         val appScope = rememberCoroutineScope()
+
+        // Terminal auth failures (401 with an unusable refresh token) reset the whole stack to
+        // the login funnel. The network layer only clears the token and emits; navigation lives here.
+        var sessionExpired by remember { mutableStateOf(false) }
+        SessionExpiryEffect(
+            onExpired = {
+                val route = navigator.currentRoute
+                if (!route.isSplash && !route.isIntro && !route.isAuth) {
+                    sessionExpired = true
+                    navigator.toAuthRoot()
+                }
+            },
+        )
+        // The notice belongs to the auth funnel: clear it as soon as the user is signed in again.
+        LaunchedEffect(currentRoute) {
+            if (!currentRoute.isAuth) sessionExpired = false
+        }
 
         AppPlatformTheme(userSettings = userSettings) {
             // System back pops the stack instead of finishing the activity.
@@ -123,6 +144,7 @@ fun App() {
                                 onAuthSuccess = {
                                     navigator.toMainApp()
                                 },
+                                sessionExpired = sessionExpired,
                             )
                         }
 

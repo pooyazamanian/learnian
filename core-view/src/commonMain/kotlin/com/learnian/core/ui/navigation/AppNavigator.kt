@@ -58,6 +58,13 @@ class AppNavigator(private val controller: NavController<AppRoute>) {
     /** Hard reset to the home tab (logout, deep-link recovery). */
     fun toHome() = resetTo(AppRoute.MainApp.Home)
 
+    /**
+     * Hard reset back to the auth funnel, clearing the whole stack.
+     * Used for terminal session failures (expired/invalid refresh token) and forced sign-out,
+     * so back can never return to a screen holding stale user data.
+     */
+    fun toAuthRoot() = resetTo(AppRoute.Auth.PhoneInput)
+
     // ------------------------------------------------------------------
     // Pushed feature screens
     // ------------------------------------------------------------------

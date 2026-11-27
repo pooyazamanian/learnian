@@ -149,6 +149,7 @@
     <string name="auth_error_invalid_phone">شماره موبایل نامعتبر است</string>
     <string name="auth_error_invalid_otp">کد تایید باید ۵ رقم باشد</string>
     <string name="auth_success_welcome">به لرنیان خوش آمدید!</string>
+    <string name="auth_session_expired">نشست شما منقضی شد. لطفاً دوباره وارد شوید.</string>
     <string name="auth_password_title">رمز عبور</string>
     <string name="auth_password_subtitle">رمز عبور حساب کاربری خود را وارد کنید</string>
     <string name="auth_email_title">ورود با ایمیل</string>

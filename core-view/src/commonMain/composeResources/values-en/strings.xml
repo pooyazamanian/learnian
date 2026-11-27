@@ -149,6 +149,7 @@
     <string name="auth_error_invalid_phone">Invalid phone number</string>
     <string name="auth_error_invalid_otp">Verification code must be 5 digits</string>
     <string name="auth_success_welcome">Welcome to Learnian!</string>
+    <string name="auth_session_expired">Your session has expired. Please sign in again.</string>
     <string name="auth_password_title">Password</string>
     <string name="auth_password_subtitle">Enter your account password</string>
     <string name="auth_email_title">Sign in with Email</string>

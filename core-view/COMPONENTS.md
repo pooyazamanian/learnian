@@ -214,7 +214,7 @@
 | `resetTo(route)` | پاک کردن کل پشته و شروع از ریشه (خروج از حساب، بازیابی دیپ‌لینک) |
 | `back()` | pop؛ در ریشه `false` برمی‌گرداند |
 | `backTo(predicate)` | برگشت تا نزدیک‌ترین مقصد منطبق |
-| `toIntro()`, `toAuth()`, `toMainApp(tab)`, `toHome()` | گذارهای قیف ورود و پوسته |
+| `toIntro()`, `toAuth()`, `toMainApp(tab)`, `toHome()`, `toAuthRoot()` | گذارهای قیف ورود و پوسته (`toAuthRoot` = ریست کامل به ورود) |
 | `toWordReview(wordId)`, `toWordDetail(wordId)`, `toQuiz()` | صفحه‌های فرزند مرور |
 | `toPackageDetails(id)`, `toPackageSettings(id)` | صفحه‌های فرزند لرنینگ |
 | `canGoBack`, `backStackDepth`, `backStack`, `currentRoute` | وضعیت زنده پشته |

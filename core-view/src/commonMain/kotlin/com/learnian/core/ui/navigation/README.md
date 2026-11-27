@@ -36,6 +36,7 @@
 | `backTo(predicate)` | برگشت تا نزدیک‌ترین مقصد منطبق |
 | `toIntro()`, `toAuth()` | گذارهای قیف ورود |
 | `toMainApp(tab = Home)`, `toHome()` | ورود به پوسته تب‌ها / ریست به خانه |
+| `toAuthRoot()` | ریست کامل استک به قیف ورود (انقضای نشست، خروج اجباری) |
 | `toWordReview(wordId)`, `toWordDetail(wordId)`, `toQuiz()` | صفحه‌های فرزند مرور |
 | `toPackageDetails(id)`, `toPackageSettings(id)` | صفحه‌های فرزند لرنینگ |
 | `currentRoute`, `canGoBack`, `backStackDepth`, `backStack` | وضعیت زنده پشته |
