@@ -48,7 +48,7 @@ This skill defines the architectural rules, state management standards, UI desig
 ├── androidApp/               # Android platform entry (edge-to-edge, MainActivity)
 ├── iosApp/                   # iOS platform entry (SwiftUI wrapper, ViewController)
 ├── shared/                   # Cross-feature routing, Root App.kt, Koin entrypoint
-├── core-view/                # UI Design System: ClayTheme, Tokens, BaseScreen, Components, Modifiers
+├── core-view/                # UI Design System: ClayTheme, Tokens, BaseScreen, Components, Modifiers, Navigation
 ├── core-datastore/           # Key-value storage (UserSettings, DataStore preferences)
 ├── core-network/             # Ktor client, HTTP engines, Auth tokens, Base DTOs
 ├── core-database/            # Offline SQLDelight / Room KMP database
@@ -63,7 +63,7 @@ This skill defines the architectural rules, state management standards, UI desig
 ### Dependency Rules:
 - `features:*` depends ONLY on `:core-view`, `:core-datastore`, `:core-network` (or database).
 - **NEVER** depend from one feature module to another feature module (`:features:home` MUST NOT depend on `:features:profile`).
-- `:shared` coordinates navigation across features.
+- `:shared` coordinates navigation across features: it owns the `AppNavigator` and passes plain callbacks down (see Section 7).
 
 ---
 
@@ -124,6 +124,8 @@ interface LoadableUiState<out T> : UiState {
 ## 4. Data & Repository Synchronization Layer (`BaseRepository` & `ResourceKey`)
 
 To support robust offline-first synchronization, selective cache invalidation, and bandwidth optimization (HTTP 304 Not Modified / ETag / Last-Modified), feature repositories implement `BaseRepository<T>`:
+
+> The complete HTTP contract of the app (every endpoint, payload field, enum and error rule) is documented in `docs/api/API-CONTRACT.md`. Update it whenever a DTO or an endpoint changes.
 
 ```kotlin
 interface BaseRepository<T> {
@@ -296,15 +298,61 @@ fun HomeScreen(
 
 ---
 
-## 7. Claymorphic Design System Rules
+## 7. Navigation & Back Contract (`com.learnian.core.ui.navigation`)
 
-### 7.1. Design Tokens Only (No Magic Numbers)
+All navigation lives in `:core-view`. Feature modules never import `AppRoute`, never build routes and
+never own a `NavController`; they expose plain callbacks (`onBackClick`, `onNavigateTo…`) and `:shared`
+(`App.kt`) is the only place that wires them to `AppNavigator`.
+
+### 7.1. Typed single-root stack
+
+- Graph: `Splash → Intro/Auth → MainApp (tab shell) → pushed child screens`.
+- `Splash`/`Intro`/`Auth` transitions use `replaceWith`, so back never re-enters a finished step.
+- `navigateTo` is idempotent for the route already on top: a double tap never duplicates a screen.
+- Only `App.kt` may call `replaceWith`/`resetTo`; screens call `back()` and nothing else.
+- Tabs are NOT routes: they are pages of the `HorizontalPager` inside `MainAppScreen`.
+
+Files: `AppRoute.kt` (destinations + `isX` predicates), `NavController.kt` (stack), `NavHost.kt`
+(`AnimatedNavHost`), `Navigation.kt` (transition matrix), `AppNavigator.kt` (typed API),
+`PlatformBackHandler.kt` (`expect`/`actual`).
+
+### 7.2. Back contract (mandatory)
+
+| Situation | System back | In-app back |
+|---|---|---|
+| Child screen pushed over the shell | `navigator.back()` (pops one screen) | `ClayScreenHeader.onBackClick` → same pop |
+| Secondary tab | returns to the Home tab | — |
+| Auth funnel (OTP / password step) | returns to the phone form (`AuthIntent.ChangePhoneNumber`) | header back → same intent |
+| Home tab (root) | exits the app (standard Android) | none — `ClayTopBar` has no back slot |
+
+- `PlatformBackHandler(enabled, onBack)` is the ONLY way to intercept back. Android actual =
+  `androidx.activity.compose.BackHandler`; iOS actual is a no-op (there is no system back on iOS).
+- **NEVER** register a raw `BackHandler` in a feature: it bypasses the shared stack and reproduces
+  the exact bug that closed the whole app on every screen.
+- `MainAppScreen(isForeground = …)` disables tab-back while another route animates on top.
+
+### 7.3. Child screens
+
+- Every pushed screen MUST start with `ClayScreenHeader(title, onBackClick)`; never rebuild a back
+  row and never add a back button to `ClayTopBar` (that bar belongs to the shell root).
+- Back is an event of the screen ViewModel: `Intent.NavigateBack` → `UiEffect.NavigateBack` →
+  `onBackClick()`; the Composable never pops the stack directly.
+
+### 7.4. Adding a destination
+
+1. Route in `AppRoute.kt`. 2. Typed `toX(…)` in `AppNavigator.kt`. 3. `when (route)` branch in `App.kt`.
+4. `ClayScreenHeader` in the screen. 5. Verify system back pops instead of finishing the activity.
+
+---
+## 8. Claymorphic Design System Rules
+
+### 8.1. Design Tokens Only (No Magic Numbers)
 All visual parameters MUST use tokens from `:core-view`:
 - **Paddings**: `AppPaddings.ScreenHorizontal`, `AppPaddings.CardPadding`, `AppPaddings.ItemPadding`, `AppPaddings.BadgePaddingHorizontal`.
 - **Spacings**: `Spacing.Tiny` (2dp), `Spacing.Small` (8dp), `Spacing.Medium` (16dp), `Spacing.Large` (24dp).
 - **Corners**: `AppCorners.XS` (8dp), `AppCorners.Small` (12dp), `AppCorners.Medium` (16dp), `AppCorners.Large` (20dp), `AppCorners.XL` (24dp), `AppCorners.Pill` (9999dp). **NEVER use sharp corners (< 8dp).**
 
-### 7.2. Theme Color Architecture (`ClayColors`)
+### 8.2. Theme Color Architecture (`ClayColors`)
 Never write `if (ClayTheme.isDark)` or `if (isSystemInDarkTheme())` in UI components. Add semantic tokens to `ClayColors` instead:
 
 ```kotlin
@@ -346,7 +394,7 @@ backgroundColor = if (ClayTheme.isDark) Color(0xFF272147) else Color(0xFFE8E2F8)
 
 ---
 
-## 8. ClayToast Floating Notification System
+## 9. ClayToast Floating Notification System
 
 `ClayToast` is a tactile, spring-animated 3D notification pill.
 
@@ -369,7 +417,7 @@ backgroundColor = if (ClayTheme.isDark) Color(0xFF272147) else Color(0xFFE8E2F8)
 
 ---
 
-## 9. Adaptive Layouts (Phone, Tablet, Landscape, Desktop)
+## 10. Adaptive Layouts (Phone, Tablet, Landscape, Desktop)
 
 Ensure full layout responsiveness across form factors:
 - **Phone (Portrait)**: Floating `ClayBottomBar` + floating `ClayTopBar`.
@@ -378,20 +426,20 @@ Ensure full layout responsiveness across form factors:
 
 ---
 
-## 10. String Resources & Multi-Language Localization Rules
+## 11. String Resources & Multi-Language Localization Rules
 
 > [!CRITICAL]
 > **STRICT PROHIBITION ON HARDCODED UI STRINGS:**
 > NEVER hardcode any Persian, English, or localized string literals directly inside Composable functions or ViewModels.
 > Every single user-visible text MUST be resolved through Compose Multiplatform StringResources (`Res.string.*`).
 
-### 10.1. String Definition in All Locales
+### 11.1. String Definition in All Locales
 Every resource key added to `composeResources` MUST be defined across all supported locale bundles:
 - `values/strings.xml` (Default locale fallback)
 - `values-fa/strings.xml` (Persian RTL)
 - `values-en/strings.xml` (English LTR)
 
-### 10.2. Client-Side Errors via `UiText`
+### 11.2. Client-Side Errors via `UiText`
 When errors are generated on the client (e.g. phone number validation, password length checks, offline warnings), **never** pass raw String literals from UseCases/ViewModels.
 Use `UiText`:
 
@@ -431,7 +479,7 @@ if (errorText != null) {
 
 ---
 
-## 11. Domain UseCase Layer (`BaseUseCase`)
+## 12. Domain UseCase Layer (`BaseUseCase`)
 
 UseCases encapsulate business logic, input validation, and multi-repository orchestration between the ViewModel and Repository.
 
@@ -459,7 +507,7 @@ interface BaseFlowUseCase<in Params, out ReturnType> {
 
 ---
 
-## 12. Feature Development Checklist
+## 13. Feature Development Checklist
 
 Before completing any new KMP feature or screen, verify:
 
@@ -476,6 +524,9 @@ Before completing any new KMP feature or screen, verify:
 - [ ] Are validation rules and business error logic cleanly encapsulated in `BaseUseCase`?
 - [ ] Are base components in `:core-view` (like `ClayTextField`, `ClayButton`, `ClayOtpInputField`) generalized and reused directly WITHOUT creating disposable single-use feature wrappers (e.g. `ClayPhoneTextField`)?
 - [ ] Are window insets and Scaffold modifiers in `App.kt` preserved without unwanted overrides?
+- [ ] Does every pushed screen come from `AppRoute`/`AppNavigator` and start with `ClayScreenHeader`?
+- [ ] Does system back on that screen return to the previous screen (never close the app)?
+- [ ] Is `PlatformBackHandler` the only back interception (no raw `BackHandler`, no back slot in `ClayTopBar`)?
 - [ ] Does the feature module remain completely isolated from other feature modules?
 - [ ] Does the project compile cleanly via `:androidApp:assembleDebug`?
 

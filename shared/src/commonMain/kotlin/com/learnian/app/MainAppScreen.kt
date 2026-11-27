@@ -31,6 +31,7 @@ import com.learnian.core.ui.component.sidebar.ClaySidebar
 import com.learnian.core.ui.component.sidebar.ClaySidebarItem
 import com.learnian.core.ui.component.topbar.ClayTopBar
 import com.learnian.core.ui.navigation.AppRoute
+import com.learnian.core.ui.navigation.PlatformBackHandler
 import com.learnian.core.ui.theme.AppTypography
 import com.learnian.core.ui.theme.ClayTheme
 import com.learnian.core.view.resources.Res
@@ -105,6 +106,7 @@ enum class MainBottomTab(
 fun MainAppScreen(
     modifier: Modifier = Modifier,
     initialRoute: AppRoute.MainApp = AppRoute.MainApp.Home,
+    isForeground: Boolean = true,
     onNavigateToRoute: ((AppRoute) -> Unit)? = null,
 ) {
     val tabs = remember { MainBottomTab.entries }
@@ -122,6 +124,20 @@ fun MainAppScreen(
         val targetIndex = tabs.indexOfFirst { it.route == initialRoute }
         if ((targetIndex >= 0) && (targetIndex != pagerState.currentPage)) {
             pagerState.animateScrollToPage(targetIndex)
+        }
+    }
+
+    // Back from any secondary tab returns to Home; on Home the system handles back.
+    val homeIndex = remember(tabs) { tabs.indexOfFirst { it.route == AppRoute.MainApp.Home } }
+    PlatformBackHandler(enabled = isForeground && pagerState.currentPage != homeIndex) {
+        coroutineScope.launch {
+            pagerState.animateScrollToPage(
+                page = homeIndex,
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioNoBouncy,
+                    stiffness = Spring.StiffnessMediumLow,
+                ),
+            )
         }
     }
 

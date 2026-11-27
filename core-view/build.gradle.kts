@@ -31,6 +31,11 @@ kotlin {
     }
 
     sourceSets {
+        androidMain.dependencies {
+            // Dispatches the system/predictive back gesture to PlatformBackHandler.
+            implementation(libs.androidx.activity.compose)
+        }
+
         commonMain.dependencies {
             implementation(libs.kotlin.stdlib)
             implementation(libs.kotlinx.coroutines.core)

@@ -11,6 +11,10 @@
 >    - هیچ رشته متنی یا پیام خطایی نباید به صورت هاردکد در Composableها یا ViewModelها باشد.
 >    - خطاهای اعتبارسنجی کلاینت (مانند طول نامعتبر شماره تلفن، پیش‌شماره نامعتبر ۰۹، فیلد الزامی) باید در لایه UseCase تولید و با ساختار `UiText.Resource(Res.string.*)` به لایه‌های بالاتر منتقل شوند تا با تغییر زبان سیستم، خطاها فوراً و به‌صورت داینامیک ترجمه شوند.
 > ۵. **پرهیز از دستکاری Insets در `App.kt`**: هرگز مودیفایرهای تنظیم‌شده برای Insets، StatusBar، NavigationBar و IME در `Scaffold` فایل `App.kt` را دستکاری یا ریورت نکنید.
+> ۶. **قانون ناوبری و دکمه بازگشت (Back Contract)**:
+>    - تمام مسیرها فقط در `:core-view` → `com.learnian.core.ui.navigation` تعریف می‌شوند؛ فیچرها `AppRoute` نمی‌سازند و فقط کال‌بک می‌گیرند.
+>    - بک سیستم باید پشته را pop کند (`PlatformBackHandler`) و **هیچ‌گاه** باعث بستن اپ نشود؛ ثبت `BackHandler` خام در فیچر ممنوع است.
+>    - `ClayTopBar` هیچ دکمه/اسلات بازگشتی ندارد (ریشه تب‌ها). هر صفحه فرزند دکمه بازگشت را از `ClayScreenHeader` می‌گیرد.
 
 ---
 
@@ -80,7 +84,8 @@
 
 ### ۵. نوار بالایی (`com.learnian.core.ui.component.topbar`)
 - **کلاس**: `ClayTopBar`
-- **توضیحات**: نوار عنوان شناور بالای صفحه بر اساس استانداردهای گیمفیکیشن و لرنینگ. شامل نمایش لوگوی اختصاصی لرنیان، انیمیشن عمودی تغییر عنوان، بج‌های قرصی استریک روزانه (`🔥`) و الماس‌ها (`💎`)، و دکمه سه‌نقطه تنظیمات بیشتر.
+- **توضیحات**: نوار عنوان شناور بالای صفحه بر اساس استانداردهای گیمفیکیشن و لرنینگ. شامل نمایش لوگوی اختصاصی لرنیان، انیمیشن عمودی تغییر عنوان، بج‌های قرصی استریک روزانه (`🔥`) و الماس‌ها (`💎`)، و دکمه گرد پروفایل.
+- **قانون بازگشت**: این نوار مخصوص «پوسته تب‌ها» است و **هیچ اسلات یا دکمه بازگشتی ندارد** (خانه پشته‌ای برای برگشت ندارد). صفحات فرزند دکمه بازگشت خود را از `ClayScreenHeader` می‌گیرند (بخش ۱۸).
 - **مستندات اختصاصی**: [`component/topbar/README.md`](file:///Volumes/pooya/project/learnian/core-view/src/commonMain/kotlin/com/learnian/core/ui/component/topbar/README.md)
 
 ### ۶. نوار پایینی (`com.learnian.core.ui.component.bottombar`)
@@ -184,6 +189,57 @@
 
 ---
 
+## 🧭 ۵. ناوبری، مدیریت بک و صفحه‌های فرزند (`com.learnian.core.ui.navigation`)
+
+ناوبری اپ کاملاً در `:core-view` متمرکز است و از پشته تک‌ریشه‌ای استفاده می‌کند: `Splash` → `Intro`/`Auth` → `MainApp` (پوسته تب‌ها) → صفحه‌های فرزند.
+`:shared` تنها جایی است که ناوبری را می‌شناسد؛ **هیچ ماژول فیچری نباید `AppRoute` بسازد یا از ناوبری مطلع باشد** — فیچرها فقط کال‌بک (`onBackClick`, `onNavigateTo…`) می‌گیرند.
+
+### ساختار فایل‌ها
+
+| فایل | مسئولیت |
+| --- | --- |
+| `AppRoute.kt` | گراف تایپ‌شده مقاصد (`Splash`, `MainApp`, `Intro`, `Auth`, `WordReview`, `WordDetail`, `Quiz`, `PackageDetails`, `PackageSettings`) و پردیکت‌های `isSplash`/`isMainApp`/... |
+| `NavController.kt` | پشته state-driven: `navigate` (push)، `pop`، `popTo`، `replace`، `resetTo`، `canPop`، `depth` |
+| `NavHost.kt` | `AnimatedNavHost` که `currentRoute` را رندر می‌کند |
+| `Navigation.kt` | ماتریس گذارهای حرکت (`appRouteTransitionSpec`, `defaultNavTransitionSpec`) |
+| `AppNavigator.kt` | API تایپ‌شده اپ + `rememberAppNavigator()` |
+| `PlatformBackHandler.kt` | پل بک سیستم (`expect`/`actual`) |
+
+### API ناوبری (`AppNavigator`)
+
+| متد / ویژگی | رفتار |
+| --- | --- |
+| `navigateTo(route)` | push روی پشته (صفحه فرزند) |
+| `replaceWith(route)` | جایگزینی مقصد فعلی؛ مقصد قبلی در پشته نمی‌ماند (Splash → Intro/Auth، Auth → MainApp) |
+| `resetTo(route)` | پاک کردن کل پشته و شروع از ریشه (خروج از حساب، بازیابی دیپ‌لینک) |
+| `back()` | pop؛ در ریشه `false` برمی‌گرداند |
+| `backTo(predicate)` | برگشت تا نزدیک‌ترین مقصد منطبق |
+| `toIntro()`, `toAuth()`, `toMainApp(tab)`, `toHome()` | گذارهای قیف ورود و پوسته |
+| `toWordReview(wordId)`, `toWordDetail(wordId)`, `toQuiz()` | صفحه‌های فرزند مرور |
+| `toPackageDetails(id)`, `toPackageSettings(id)` | صفحه‌های فرزند لرنینگ |
+| `canGoBack`, `backStackDepth`, `backStack`, `currentRoute` | وضعیت زنده پشته |
+
+### قرارداد دکمه بازگشت (Back Contract)
+
+1. **صفحه فرزند** (روی `MainApp` پوش‌شده): بک سیستم و دکمه بازگشت هدر هر دو `navigator.back()` را صدا می‌زنند؛ بنابراین اپ بسته نمی‌شود.
+2. **تب غیرخانه**: بک سیستم به تب «خانه» برمی‌گردد (`PlatformBackHandler` داخل `MainAppScreen`).
+3. **تب خانه (ریشه)**: بک سیستم اپ را می‌بندد؛ این رفتار استاندارد اندروید است و هندلر عمداً غیرفعال می‌شود.
+4. **قیف ورود (Auth)**: بک سیستم در مرحله کد تایید/رمز، به مرحله شماره تلفن برمی‌گردد (نه بستن اپ)؛ همان `AuthIntent.ChangePhoneNumber` که دکمه هدر می‌فرستد.
+5. **تاپ‌بار پوسته** هیچ دکمه بازگشتی ندارد (خانه مقصد بازگشت ندارد). هر صفحه فرزند باید هدر بازگشت خود را از `ClayScreenHeader` بسازد (بخش ۱۸).
+6. **iOS**: بک سیستم وجود ندارد؛ خروج فقط از هدر صفحه انجام می‌شود (`PlatformBackHandler` روی iOS no-op است).
+
+### چک‌لیست افزودن صفحه جدید
+
+1. مقصد جدید را در `AppRoute.kt` اضافه کنید (در صورت نیاز `data class` با آرگومان).
+2. یک متد تایپ‌شده در `AppNavigator.kt` بگذارید (`toX(...)`).
+3. در `App.kt` شاخه `when (route)` و کال‌بک‌های `onBackClick`/`onNavigateTo…` را وصل کنید.
+4. صفحه فرزند را با `ClayScreenHeader(title = …, onBackClick = onBackClick)` بسازید.
+5. بک سیستم را روی همان صفحه تست کنید: باید به صفحه قبل برگردد، نه بستن اپ.
+
+- **مستندات اختصاصی**: [`navigation/README.md`](file:///Volumes/pooya/project/learnian/core-view/src/commonMain/kotlin/com/learnian/core/ui/navigation/README.md)
+
+---
+
 ## 🛠 نحوه استفاده در صفحات جدید
 
 ```kotlin
@@ -218,7 +274,7 @@ fun SampleScreen() {
 
 ---
 
-## ۲۱. BaseScreen & LoadableUiState (حفظ کش و عدم پرش صفحه)
+## ۲۲. BaseScreen & LoadableUiState (حفظ کش و عدم پرش صفحه)
 کلاس پایه صفحات با مدیریت وضعیت MVI بدون پاک شدن داده‌های قبلی در زمان رفرش یا خطای شبکه. توست از سرویس مشترک `ClayToastHostState` می‌آید (بخش ۲۰):
 
 ```kotlin
@@ -250,7 +306,7 @@ fun MyScreen(viewModel: MyViewModel = koinViewModel()) {
 
 ---
 
-## ۲۲. Auth & Adaptive Funnel (`features:auth`)
+## ۲۳. Auth & Adaptive Funnel (`features:auth`)
 - **ماژول**: `:features:auth`
 - **کلاس‌های کلیدی**: [`AuthScreen`](class://com.learnian.auth.presentation.ui.AuthScreen), [`PhoneInputContent`](class://com.learnian.auth.presentation.component.PhoneInputContent), [`OtpVerificationContent`](class://com.learnian.auth.presentation.component.OtpVerificationContent), [`PasswordInputContent`](class://com.learnian.auth.presentation.component.PasswordInputContent).
 - **رفتار تطبیقی (Adaptive)**:

@@ -31,8 +31,10 @@ import com.learnian.app.viewmodel.AppThemeViewModel
 import com.learnian.auth.presentation.ui.AuthScreen
 import com.learnian.core.ui.navigation.AnimatedNavHost
 import com.learnian.core.ui.navigation.AppRoute
+import com.learnian.core.ui.navigation.PlatformBackHandler
 import com.learnian.core.ui.navigation.appRouteTransitionSpec
-import com.learnian.core.ui.navigation.rememberNavController
+import com.learnian.core.ui.navigation.isMainApp
+import com.learnian.core.ui.navigation.rememberAppNavigator
 import com.learnian.core.ui.theme.AppPlatformTheme
 import com.learnian.core.ui.theme.AppTypography
 import com.learnian.core.ui.theme.ClayTheme
@@ -64,11 +66,14 @@ fun App() {
     KoinContext {
         val themeViewModel: AppThemeViewModel = koinViewModel()
         val userSettings by themeViewModel.userSettings.collectAsState()
-        val rootNavController = rememberNavController<AppRoute>(AppRoute.Splash)
-        val currentRoute = rootNavController.currentRoute
+        val navigator = rememberAppNavigator(AppRoute.Splash)
+        val currentRoute = navigator.currentRoute
         val appScope = rememberCoroutineScope()
 
         AppPlatformTheme(userSettings = userSettings) {
+            // System back pops the stack instead of finishing the activity.
+            PlatformBackHandler(enabled = navigator.canGoBack) { navigator.back() }
+
             AnimatedNavHost(
                 currentRoute = currentRoute,
                 transitionSpec = appRouteTransitionSpec,
@@ -96,9 +101,9 @@ fun App() {
                                         val checkIntroUseCase: CheckIntroCompletedUseCase = KoinPlatform.getKoin().get()
                                         val isCompleted = checkIntroUseCase()
                                         if (!isCompleted) {
-                                            rootNavController.replace(AppRoute.Intro.Welcome)
+                                            navigator.toIntro()
                                         } else {
-                                            rootNavController.replace(AppRoute.Auth.PhoneInput)
+                                            navigator.toAuth()
                                         }
                                     }
                                 },
@@ -107,8 +112,8 @@ fun App() {
 
                         is AppRoute.Intro -> {
                             IntroScreen(
-                                onCompleteIntro = { _ ->
-                                    rootNavController.replace(AppRoute.Auth.PhoneInput)
+                                onCompleteIntro = {
+                                    navigator.toAuth()
                                 },
                             )
                         }
@@ -116,7 +121,7 @@ fun App() {
                         is AppRoute.Auth -> {
                             AuthScreen(
                                 onAuthSuccess = {
-                                    rootNavController.replace(AppRoute.MainApp.Home)
+                                    navigator.toMainApp()
                                 },
                             )
                         }
@@ -124,9 +129,9 @@ fun App() {
                         is AppRoute.WordReview -> {
                             WordReviewScreen(
                                 wordId = route.wordId,
-                                onBackClick = { rootNavController.pop() },
+                                onBackClick = { navigator.back() },
                                 onNavigateToWordDetail = { wordId ->
-                                    rootNavController.navigate(AppRoute.WordDetail(wordId = wordId))
+                                    navigator.toWordDetail(wordId)
                                 },
                             )
                         }
@@ -134,22 +139,22 @@ fun App() {
                         is AppRoute.WordDetail -> {
                             WordDetailScreen(
                                 wordId = route.wordId,
-                                onBackClick = { rootNavController.pop() },
+                                onBackClick = { navigator.back() },
                             )
                         }
 
                         is AppRoute.Quiz -> {
                             QuizScreen(
-                                onBackClick = { rootNavController.pop() },
+                                onBackClick = { navigator.back() },
                             )
                         }
 
                         is AppRoute.PackageDetails -> {
                             PackageDetailsScreen(
                                 packageId = route.packageId,
-                                onBackClick = { rootNavController.pop() },
+                                onBackClick = { navigator.back() },
                                 onOpenSettings = { packageId ->
-                                    rootNavController.navigate(AppRoute.PackageSettings(packageId))
+                                    navigator.toPackageSettings(packageId)
                                 },
                             )
                         }
@@ -157,7 +162,7 @@ fun App() {
                         is AppRoute.PackageSettings -> {
                             PackageSettingsScreen(
                                 packageId = route.packageId,
-                                onBackClick = { rootNavController.pop() },
+                                onBackClick = { navigator.back() },
                             )
                         }
 
@@ -179,8 +184,10 @@ fun App() {
                             ) {
                                 MainAppScreen(
                                     initialRoute = route,
+                                    // Disabled while a pushed screen is entering on top.
+                                    isForeground = currentRoute.isMainApp,
                                     onNavigateToRoute = { destination ->
-                                        rootNavController.navigate(destination)
+                                        navigator.navigateTo(destination)
                                     },
                                 )
                             }

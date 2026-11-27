@@ -59,6 +59,10 @@ import org.jetbrains.compose.resources.stringResource
  * - Start: Glossy 3D Brand Logo + localized brand title (or custom title with vertical slide/fade animation)
  * - Center: Dual Gamification Pills (Streak Flame + Gem Stone)
  * - End: Circular 3D purple profile button with person icon (and custom action hooks)
+ *
+ * This bar belongs to the tab shell, which is a root destination: it never hosts a
+ * back affordance (there is nowhere to go back to). Pushed screens show their own
+ * [com.learnian.core.ui.component.header.ClayScreenHeader] with an explicit back button.
  */
 @Composable
 fun ClayTopBar(
@@ -73,7 +77,6 @@ fun ClayTopBar(
     onGemClick: (() -> Unit)? = null,
     onProfileClick: (() -> Unit)? = null,
     onMoreClick: (() -> Unit)? = null,
-    navigationIcon: (@Composable () -> Unit)? = null,
     actions: (@Composable RowScope.() -> Unit)? = null,
     cornerRadius: Dp = AppCorners.XL,
     flat: Boolean = false,
@@ -108,15 +111,12 @@ fun ClayTopBar(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                // Start section: Navigation Icon OR Glossy Logo + localized Brand Name (or animated Title)
+                // Start section: Glossy Logo + localized Brand Name (or animated Title)
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.Start
                 ) {
-                    if (navigationIcon != null) {
-                        navigationIcon()
-                        Spacer(modifier = Modifier.width(8.dp))
-                    } else if (showLogo) {
+                    if (showLogo) {
                         if (logo != null) {
                             logo()
                         } else {

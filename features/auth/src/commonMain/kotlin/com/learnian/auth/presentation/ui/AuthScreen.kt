@@ -37,6 +37,7 @@ import com.learnian.auth.presentation.mvi.AuthStep
 import com.learnian.auth.presentation.viewmodel.AuthViewModel
 import com.learnian.core.ui.component.card.ClayCard
 import com.learnian.core.ui.component.toast.rememberClayToastHostState
+import com.learnian.core.ui.navigation.PlatformBackHandler
 import com.learnian.core.ui.theme.AppCorners
 import com.learnian.core.ui.theme.AppPaddings
 import com.learnian.core.ui.theme.ClayTheme
@@ -63,6 +64,11 @@ fun AuthScreen(
 ) {
     val state by viewModel.uiState.collectAsState()
     val toastHostState = rememberClayToastHostState()
+
+    // System back on a later step returns to the phone form instead of closing the app.
+    PlatformBackHandler(enabled = state.currentStep != AuthStep.PhoneInput) {
+        viewModel.dispatch(AuthIntent.ChangePhoneNumber)
+    }
 
     // Listen to ViewModel side-effects
     LaunchedEffect(viewModel.effect) {
