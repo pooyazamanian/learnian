@@ -3,8 +3,10 @@ package com.learnian.home.presentation.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -15,6 +17,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -23,6 +26,10 @@ import com.learnian.core.ui.component.card.ClayCard
 import com.learnian.core.ui.component.chip.ClayStatusChip
 import com.learnian.core.ui.component.icon.BaseIcon
 import com.learnian.core.ui.component.review.ClayReviewBannerCard
+import com.learnian.core.ui.component.shimmer.ShimmerBox
+import com.learnian.core.ui.component.shimmer.ShimmerCard
+import com.learnian.core.ui.component.shimmer.ShimmerCircle
+import com.learnian.core.ui.component.shimmer.rememberShimmerBrush
 import com.learnian.core.ui.component.stats.ClayStatCard
 import com.learnian.core.ui.component.stats.ClayStatCardVariant
 import com.learnian.core.ui.component.stats.ClayStatsRow
@@ -104,6 +111,7 @@ fun HomeScreen(
         toastHostState = toastHostState,
         onRefresh = { viewModel.dispatch(HomeIntent.Refresh) },
         onRetry = { viewModel.dispatch(HomeIntent.LoadDashboard) },
+        loadingContent = { HomeSkeleton() },
         modifier = modifier.fillMaxSize(),
     ) { dashboard ->
         Column(
@@ -243,5 +251,62 @@ fun HomeScreen(
                 }
             }
         }
+    }
+}
+
+/**
+ * Skeleton loading mirroring the real Home layout: greeting header, owl coach
+ * card, 3 stat cards, FSRS banner and quiz card.
+ */
+@Composable
+private fun HomeSkeleton(modifier: Modifier = Modifier) {
+    val shimmer = rememberShimmerBrush()
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(PaddingValues(16.dp)),
+        verticalArrangement = Arrangement.spacedBy(Spacing.Medium),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.Comfortable),
+        ) {
+            ShimmerCircle(size = 44.dp, brush = shimmer)
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.Small)) {
+                ShimmerBox(
+                    modifier = Modifier.fillMaxWidth(0.5f).height(16.dp),
+                    brush = shimmer,
+                )
+                ShimmerBox(
+                    modifier = Modifier.fillMaxWidth(0.32f).height(12.dp),
+                    brush = shimmer,
+                )
+            }
+        }
+
+        ShimmerCard(
+            modifier = Modifier.fillMaxWidth().height(110.dp),
+            brush = shimmer,
+        )
+
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Standard)) {
+            repeat(3) {
+                ShimmerCard(
+                    modifier = Modifier.weight(1f).height(104.dp),
+                    brush = shimmer,
+                )
+            }
+        }
+
+        ShimmerCard(
+            modifier = Modifier.fillMaxWidth().height(130.dp),
+            brush = shimmer,
+        )
+
+        ShimmerCard(
+            modifier = Modifier.fillMaxWidth().height(96.dp),
+            brush = shimmer,
+        )
     }
 }

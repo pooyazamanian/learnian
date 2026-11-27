@@ -304,6 +304,11 @@ fun MyScreen(viewModel: MyViewModel = koinViewModel()) {
 }
 ```
 
+### لودینگ اسکلتی Shimmer (`com.learnian.core.ui.component.shimmer`)
+- `rememberShimmerBrush()`: برس متحرک با رنگ‌های Clay (`surfaceSunken` → `surface`)؛ در هر اسکلت **یک‌بار** ساخته و بین باکس‌ها پاس داده می‌شود تا یک انیمیشن کل صفحه را حرکت دهد.
+- `ShimmerBox` / `ShimmerCard` (هم‌اندازه `ClayCard` با رادیوس `XL`) / `ShimmerCircle` (آواتار و چیپ آیکن): باکس‌های سایه‌دار به‌اندازه محتوای واقعی.
+- `BaseScreen` به‌صورت پیش‌فرض `BaseLoadingIndicator` (اسکلت عمومی: هدر + کارت اصلی + ردیف‌ها) را نشان می‌دهد؛ هر صفحه با `loadingContent = { XxxSkeleton() }` اسکلت خودش را می‌دهد که آینه چیدمان واقعی همان صفحه است (هوم، مرور، جزئیات واژه، کتابخانه مرور، آمار، کوئیز، یادگیری، جزئیات/تنظیمات بسته، پروفایل، اینترو).
+
 ---
 
 ## ۲۳. Auth & Adaptive Funnel (`features:auth`)

@@ -3,12 +3,12 @@ package com.learnian.ui.base
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -20,28 +20,73 @@ import androidx.compose.ui.unit.sp
 import com.learnian.core.ui.component.button.ClayButton
 import com.learnian.core.ui.component.button.ClayButtonVariant
 import com.learnian.core.ui.component.card.ClayCard
+import com.learnian.core.ui.component.shimmer.ShimmerBox
+import com.learnian.core.ui.component.shimmer.ShimmerCard
+import com.learnian.core.ui.component.shimmer.ShimmerCircle
+import com.learnian.core.ui.component.shimmer.rememberShimmerBrush
 import com.learnian.core.ui.theme.AppCorners
 import com.learnian.core.ui.theme.AppTypography
 import com.learnian.core.ui.theme.ClayTheme
+import com.learnian.core.ui.theme.Spacing
 
 /**
- * Reusable default claymorphic loading indicator for BaseScreen.
+ * Default skeleton loader for [BaseScreen.loadingContent]: a generic
+ * shimmer layout (header, hero card, list rows) sized like Clay cards.
+ *
+ * Screens with a distinct layout override it with their own skeleton, e.g.
+ * `loadingContent = { HomeSkeleton() }` built from the same shimmer boxes.
  */
 @Composable
 fun BaseLoadingIndicator(
     modifier: Modifier = Modifier,
 ) {
-    Box(
-        modifier = modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center,
+    val shimmer = rememberShimmerBrush()
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(horizontal = Spacing.Medium, vertical = Spacing.Small),
+        verticalArrangement = Arrangement.spacedBy(Spacing.Medium),
     ) {
-        CircularProgressIndicator(
-            color = ClayTheme.colors.primary,
-            strokeWidth = 3.5.dp,
-            modifier = Modifier.size(42.dp),
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.Comfortable),
+        ) {
+            ShimmerCircle(size = 44.dp, brush = shimmer)
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.Small)) {
+                ShimmerBox(
+                    modifier = Modifier
+                        .fillMaxWidth(0.45f)
+                        .height(16.dp),
+                    brush = shimmer,
+                )
+                ShimmerBox(
+                    modifier = Modifier
+                        .fillMaxWidth(0.28f)
+                        .height(12.dp),
+                    brush = shimmer,
+                )
+            }
+        }
+
+        ShimmerCard(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(140.dp),
+            brush = shimmer,
         )
+
+        repeat(SHIMMER_ROW_COUNT) {
+            ShimmerCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(64.dp),
+                brush = shimmer,
+            )
+        }
     }
 }
+
+private const val SHIMMER_ROW_COUNT = 3
 
 /**
  * Reusable default claymorphic error view for BaseScreen.

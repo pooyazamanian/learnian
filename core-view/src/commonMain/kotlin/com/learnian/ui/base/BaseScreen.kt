@@ -25,7 +25,9 @@ import com.learnian.core.ui.component.toast.rememberClayToastHostState
  *
  * Capabilities:
  * - Content rendering with offline-first cache retention (doesn't wipe out on background reload or error).
- * - Full-screen loading indicator for initial data retrieval.
+ * - Skeleton loading for initial data retrieval: [loadingContent] defaults to a
+ *   generic shimmer ([BaseLoadingIndicator]); each screen can pass its own
+ *   card-sized skeleton built from `ShimmerBox` / `ShimmerCard` / `ShimmerCircle`.
  * - Non-destructive error handling: when cached data is visible, errors are surfaced via [ClayToastHost]
  *   instead of destroying screen content ("نپره").
  * - Full-screen error view with retry action when no cached data exists.
@@ -61,7 +63,7 @@ fun BaseScreen(
         Box(modifier = modifier.fillMaxSize()) {
             val screenContent: @Composable () -> Unit = {
                 when {
-                    // Initial load with no cached data: Show loading spinner
+                    // Initial load with no cached data: show skeleton loading
                     isLoading && !hasContent -> loadingContent()
 
                     // Network/load failure with no cached data: Show full-page error view with retry

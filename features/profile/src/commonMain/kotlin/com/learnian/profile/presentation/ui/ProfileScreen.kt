@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -20,6 +21,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.learnian.core.ui.component.icon.BaseIcon
+import com.learnian.core.ui.component.shimmer.ShimmerBox
+import com.learnian.core.ui.component.shimmer.ShimmerCard
+import com.learnian.core.ui.component.shimmer.ShimmerCircle
+import com.learnian.core.ui.component.shimmer.rememberShimmerBrush
 import com.learnian.core.ui.component.toast.rememberClayToastHostState
 import com.learnian.core.ui.theme.AppTypography
 import com.learnian.core.ui.theme.ClayTheme
@@ -69,6 +74,7 @@ fun ProfileScreen(
         isRefreshing = state.isRefreshing,
         toastHostState = toastHostState,
         onRefresh = { viewModel.dispatch(SettingsIntent.Refresh) },
+        loadingContent = { ProfileSkeleton() },
         modifier = modifier.fillMaxSize(),
     ) { settings ->
         Column(
@@ -167,6 +173,58 @@ fun ProfileScreen(
             ProfileFooterSection(
                 modifier = Modifier.fillMaxWidth(),
                 onLogoutClick = { /* Handle user logout */ },
+            )
+        }
+    }
+}
+
+/**
+ * Skeleton loading mirroring the real profile layout: header card, pro
+ * banner and the settings sections.
+ */
+@Composable
+private fun ProfileSkeleton(modifier: Modifier = Modifier) {
+    val shimmer = rememberShimmerBrush()
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(PaddingValues(16.dp)),
+        verticalArrangement = Arrangement.spacedBy(Spacing.Medium),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.Comfortable),
+        ) {
+            ShimmerCircle(size = 64.dp, brush = shimmer)
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(Spacing.Small),
+            ) {
+                ShimmerBox(
+                    modifier = Modifier.fillMaxWidth(0.55f).height(16.dp),
+                    brush = shimmer,
+                )
+                ShimmerBox(
+                    modifier = Modifier.fillMaxWidth(0.4f).height(12.dp),
+                    brush = shimmer,
+                )
+            }
+        }
+
+        ShimmerCard(
+            modifier = Modifier.fillMaxWidth().height(84.dp),
+            brush = shimmer,
+        )
+
+        repeat(2) {
+            ShimmerBox(
+                modifier = Modifier.fillMaxWidth(0.42f).height(16.dp),
+                brush = shimmer,
+            )
+            ShimmerCard(
+                modifier = Modifier.fillMaxWidth().height(150.dp),
+                brush = shimmer,
             )
         }
     }

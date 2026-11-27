@@ -1,10 +1,12 @@
 package com.learnian.intro.presentation.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,6 +15,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -30,6 +33,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.learnian.core.ui.component.shimmer.ShimmerBox
+import com.learnian.core.ui.component.shimmer.ShimmerCard
+import com.learnian.core.ui.component.shimmer.ShimmerCircle
+import com.learnian.core.ui.component.shimmer.rememberShimmerBrush
 import com.learnian.core.ui.component.toast.rememberClayToastHostState
 import com.learnian.core.ui.theme.AppPaddings
 import com.learnian.core.ui.theme.ClayTheme
@@ -101,6 +108,7 @@ fun IntroScreen(
             hasContent = state.slides.isNotEmpty(),
             isEmpty = false,
             toastHostState = toastHostState,
+            loadingContent = { IntroSkeleton() },
         ) {
             BoxWithConstraints(
                 modifier = Modifier
@@ -167,5 +175,65 @@ fun IntroScreen(
                 }
             }
         }
+    }
+}
+
+/**
+ * Skeleton loading for the intro while slides are being fetched: header row,
+ * illustration card, text lines and CTA buttons.
+ */
+@Composable
+private fun IntroSkeleton(modifier: Modifier = Modifier) {
+    val shimmer = rememberShimmerBrush()
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(horizontal = AppPaddings.ScreenHorizontal, vertical = Spacing.Medium),
+        verticalArrangement = Arrangement.spacedBy(Spacing.Medium),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ShimmerBox(
+                modifier = Modifier.height(14.dp).width(48.dp),
+                brush = shimmer,
+            )
+            ShimmerBox(
+                modifier = Modifier.height(8.dp).width(72.dp),
+                brush = shimmer,
+            )
+        }
+
+        ShimmerCard(
+            modifier = Modifier.fillMaxWidth().height(260.dp),
+            brush = shimmer,
+        )
+
+        ShimmerBox(
+            modifier = Modifier.fillMaxWidth(0.7f).height(20.dp),
+            brush = shimmer,
+        )
+        ShimmerBox(
+            modifier = Modifier.fillMaxWidth(0.9f).height(14.dp),
+            brush = shimmer,
+        )
+        ShimmerBox(
+            modifier = Modifier.fillMaxWidth(0.6f).height(14.dp),
+            brush = shimmer,
+        )
+
+        Spacer(modifier = Modifier.weight(1f))
+
+        ShimmerBox(
+            modifier = Modifier.fillMaxWidth().height(56.dp),
+            brush = shimmer,
+        )
+        ShimmerBox(
+            modifier = Modifier.fillMaxWidth(0.5f).height(18.dp),
+            brush = shimmer,
+        )
     }
 }

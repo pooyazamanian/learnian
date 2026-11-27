@@ -2,6 +2,7 @@ package com.learnian.review.presentation.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,12 +16,18 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.learnian.base.UiText
 import com.learnian.core.ui.component.card.ClayCard
 import com.learnian.core.ui.component.header.ClayScreenHeader
+import com.learnian.core.ui.component.shimmer.ShimmerBox
+import com.learnian.core.ui.component.shimmer.ShimmerCard
+import com.learnian.core.ui.component.shimmer.ShimmerCircle
+import com.learnian.core.ui.component.shimmer.rememberShimmerBrush
 import com.learnian.core.ui.component.toast.ClayToastType
 import com.learnian.core.ui.component.toast.rememberClayToastHostState
 import com.learnian.core.ui.theme.AppCorners
@@ -87,6 +94,7 @@ fun WordDetailScreen(
         isRefreshing = state.isRefreshing,
         toastHostState = toastHostState,
         onRetry = { viewModel.dispatch(ReviewIntent.LoadWord(wordId)) },
+        loadingContent = { WordDetailSkeleton() },
         modifier = modifier.fillMaxSize(),
     ) { word ->
         Column(modifier = Modifier.fillMaxSize()) {
@@ -153,5 +161,62 @@ fun WordDetailScreen(
                 }
             }
         }
+    }
+}
+
+/**
+ * Skeleton loading mirroring the real word-detail layout: header row, word
+ * hero card, section cards and the sticky FSRS rating card.
+ */
+@Composable
+private fun WordDetailSkeleton(modifier: Modifier = Modifier) {
+    val shimmer = rememberShimmerBrush()
+    Column(modifier = modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier.padding(horizontal = Spacing.Medium, vertical = Spacing.Small),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.Small),
+        ) {
+            ShimmerCircle(size = 40.dp, brush = shimmer)
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(Spacing.Small),
+            ) {
+                ShimmerBox(
+                    modifier = Modifier.fillMaxWidth(0.45f).height(16.dp),
+                    brush = shimmer,
+                )
+                ShimmerBox(
+                    modifier = Modifier.fillMaxWidth(0.3f).height(12.dp),
+                    brush = shimmer,
+                )
+            }
+        }
+
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(horizontal = Spacing.Medium),
+            verticalArrangement = Arrangement.spacedBy(Spacing.Medium),
+        ) {
+            ShimmerCard(
+                modifier = Modifier.fillMaxWidth().height(200.dp),
+                brush = shimmer,
+            )
+            repeat(3) {
+                ShimmerCard(
+                    modifier = Modifier.fillMaxWidth().height(110.dp),
+                    brush = shimmer,
+                )
+            }
+        }
+
+        ShimmerCard(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Spacing.Medium, vertical = Spacing.Small)
+                .height(96.dp),
+            brush = shimmer,
+        )
     }
 }

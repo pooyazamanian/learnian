@@ -25,6 +25,9 @@ import com.learnian.base.UiText
 import com.learnian.core.ui.component.button.ClayButton
 import com.learnian.core.ui.component.card.ClayCard
 import com.learnian.core.ui.component.icon.BaseIcon
+import com.learnian.core.ui.component.shimmer.ShimmerBox
+import com.learnian.core.ui.component.shimmer.ShimmerCard
+import com.learnian.core.ui.component.shimmer.rememberShimmerBrush
 import com.learnian.core.ui.component.toast.ClayToastType
 import com.learnian.core.ui.component.toast.rememberClayToastHostState
 import com.learnian.core.ui.theme.AppTypography
@@ -99,6 +102,7 @@ fun QuizScreen(
         toastHostState = toastHostState,
         onRefresh = { viewModel.dispatch(QuizIntent.Refresh) },
         onRetry = { viewModel.dispatch(QuizIntent.LoadSession) },
+        loadingContent = { QuizSkeleton() },
         modifier = modifier.fillMaxSize(),
     ) {
         val question = state.question
@@ -235,5 +239,47 @@ private fun QuizAnswerBanner(
                 }
             }
         }
+    }
+}
+
+/**
+ * Skeleton loading mirroring the real quiz layout: progress header, question
+ * card, answer options and the sticky action button.
+ */
+@Composable
+private fun QuizSkeleton(modifier: Modifier = Modifier) {
+    val shimmer = rememberShimmerBrush()
+    Column(modifier = modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(horizontal = Spacing.Medium, vertical = Spacing.Small),
+            verticalArrangement = Arrangement.spacedBy(Spacing.Medium),
+        ) {
+            ShimmerBox(
+                modifier = Modifier.fillMaxWidth().height(10.dp),
+                brush = shimmer,
+            )
+
+            ShimmerCard(
+                modifier = Modifier.fillMaxWidth().height(150.dp),
+                brush = shimmer,
+            )
+
+            repeat(4) {
+                ShimmerBox(
+                    modifier = Modifier.fillMaxWidth().height(56.dp),
+                    brush = shimmer,
+                )
+            }
+        }
+
+        ShimmerBox(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Spacing.Medium, vertical = Spacing.Small)
+                .height(52.dp),
+            brush = shimmer,
+        )
     }
 }

@@ -3,8 +3,10 @@ package com.learnian.learning.presentation.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -14,7 +16,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.learnian.core.ui.component.shimmer.ShimmerBox
+import com.learnian.core.ui.component.shimmer.ShimmerCard
+import com.learnian.core.ui.component.shimmer.ShimmerCircle
+import com.learnian.core.ui.component.shimmer.rememberShimmerBrush
 import com.learnian.core.ui.component.toast.rememberClayToastHostState
 import com.learnian.core.ui.theme.AppPaddings
 import com.learnian.core.ui.theme.Spacing
@@ -78,6 +86,7 @@ fun LearningScreen(
         toastHostState = toastHostState,
         onRefresh = { viewModel.dispatch(LearningIntent.Refresh) },
         onRetry = { viewModel.dispatch(LearningIntent.Retry) },
+        loadingContent = { LearningSkeleton() },
         modifier = modifier.fillMaxSize(),
     ) { catalog ->
         Column(
@@ -126,5 +135,62 @@ fun LearningScreen(
 
             Spacer(Modifier.height(Spacing.Small))
         }
+    }
+}
+
+/**
+ * Skeleton loading mirroring the real learning hub layout: today plan card,
+ * my packages rows and discovery cards.
+ */
+@Composable
+private fun LearningSkeleton(modifier: Modifier = Modifier) {
+    val shimmer = rememberShimmerBrush()
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = AppPaddings.ScreenHorizontal, vertical = AppPaddings.ScreenVertical),
+        verticalArrangement = Arrangement.spacedBy(Spacing.Section),
+    ) {
+        ShimmerCard(
+            modifier = Modifier.fillMaxWidth().height(120.dp),
+            brush = shimmer,
+        )
+
+        repeat(2) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.Comfortable),
+            ) {
+                ShimmerCircle(size = 44.dp, brush = shimmer)
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.Small),
+                ) {
+                    ShimmerBox(
+                        modifier = Modifier.fillMaxWidth(0.45f).height(14.dp),
+                        brush = shimmer,
+                    )
+                    ShimmerBox(
+                        modifier = Modifier.fillMaxWidth(0.6f).height(11.dp),
+                        brush = shimmer,
+                    )
+                }
+            }
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Comfortable)) {
+            repeat(2) {
+                ShimmerCard(
+                    modifier = Modifier.weight(1f).height(130.dp),
+                    brush = shimmer,
+                )
+            }
+        }
+
+        ShimmerCard(
+            modifier = Modifier.fillMaxWidth().height(100.dp),
+            brush = shimmer,
+        )
     }
 }

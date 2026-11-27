@@ -2,10 +2,13 @@ package com.learnian.review.presentation.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -13,8 +16,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.learnian.base.UiText
+import com.learnian.core.ui.component.shimmer.ShimmerBox
+import com.learnian.core.ui.component.shimmer.ShimmerCard
+import com.learnian.core.ui.component.shimmer.ShimmerCircle
+import com.learnian.core.ui.component.shimmer.rememberShimmerBrush
 import com.learnian.core.ui.component.toast.ClayToastType
 import com.learnian.core.ui.component.toast.rememberClayToastHostState
 import com.learnian.core.ui.theme.Spacing
@@ -77,6 +86,7 @@ fun WordReviewScreen(
         toastHostState = toastHostState,
         onRefresh = { viewModel.dispatch(ReviewIntent.RefreshWord) },
         onRetry = { viewModel.dispatch(ReviewIntent.LoadWord(wordId)) },
+        loadingContent = { WordReviewSkeleton() },
         modifier = modifier.fillMaxSize(),
     ) { word ->
         Column(modifier = Modifier.fillMaxSize()) {
@@ -113,6 +123,69 @@ fun WordReviewScreen(
                 enabled = !state.isRating,
                 modifier = Modifier.padding(horizontal = Spacing.Medium, vertical = Spacing.Small),
             )
+        }
+    }
+}
+
+/**
+ * Skeleton loading mirroring the real flashcard layout: header + progress,
+ * coach banner, flashcard and the FSRS rating bar.
+ */
+@Composable
+private fun WordReviewSkeleton(modifier: Modifier = Modifier) {
+    val shimmer = rememberShimmerBrush()
+    Column(modifier = modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(horizontal = Spacing.Medium, vertical = Spacing.Small),
+            verticalArrangement = Arrangement.spacedBy(Spacing.Medium),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.Small),
+            ) {
+                ShimmerCircle(size = 40.dp, brush = shimmer)
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.Small),
+                ) {
+                    ShimmerBox(
+                        modifier = Modifier.fillMaxWidth(0.42f).height(16.dp),
+                        brush = shimmer,
+                    )
+                    ShimmerBox(
+                        modifier = Modifier.fillMaxWidth(0.3f).height(12.dp),
+                        brush = shimmer,
+                    )
+                }
+                ShimmerBox(
+                    modifier = Modifier.height(28.dp).width(56.dp),
+                    brush = shimmer,
+                )
+            }
+
+            ShimmerCard(
+                modifier = Modifier.fillMaxWidth().height(72.dp),
+                brush = shimmer,
+            )
+
+            ShimmerCard(
+                modifier = Modifier.fillMaxWidth().height(300.dp),
+                brush = shimmer,
+            )
+        }
+
+        Row(
+            modifier = Modifier.padding(horizontal = Spacing.Medium, vertical = Spacing.Small),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.Small),
+        ) {
+            repeat(4) {
+                ShimmerBox(
+                    modifier = Modifier.weight(1f).height(56.dp),
+                    brush = shimmer,
+                )
+            }
         }
     }
 }
