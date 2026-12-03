@@ -2,6 +2,7 @@ package com.learnian.core.network.auth
 
 import com.learnian.core.network.config.AppConfig
 import io.ktor.client.HttpClient
+import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
@@ -11,19 +12,24 @@ import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.json.Json
 
+/**
+ * Wire names follow the global snake_case contract — `auth/refresh` is no
+ * exception (see docs/api/API-CONTRACT.md §3.10).
+ */
 @Serializable
 data class RefreshTokenRequest(
-    val refreshToken: String
+    @SerialName("refresh_token") val refreshToken: String,
 )
 
 @Serializable
 data class RefreshTokenResponse(
-    val accessToken: String,
-    val refreshToken: String? = null,
-    val tokenType: String = "Bearer",
-    val expiresIn: Long? = null
+    @SerialName("access_token") val accessToken: String,
+    @SerialName("refresh_token") val refreshToken: String? = null,
+    @SerialName("token_type") val tokenType: String = "Bearer",
+    @SerialName("expires_in") val expiresIn: Long? = null,
 )
 
 /**
@@ -40,6 +46,12 @@ class DefaultTokenRefresher(
         HttpClient {
             install(ContentNegotiation) {
                 json(json)
+            }
+            // Without a bound the whole refresh could hang forever.
+            install(HttpTimeout) {
+                connectTimeoutMillis = AppConfig.API_TIMEOUT_MS
+                socketTimeoutMillis = AppConfig.API_TIMEOUT_MS
+                requestTimeoutMillis = AppConfig.API_TIMEOUT_MS * 3
             }
         }
     }

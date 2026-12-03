@@ -15,23 +15,23 @@
 | Base URL (پیش‌فرض = TEST) | `https://api-test.learnian.com/api/` |
 | Base URL (FINAL) | `https://api.learnian.com/api/` |
 | تنظیم محیط | `AppConfig.environment` (پیش‌فرض `TEST`) |
-| قالب داده | JSON با نام‌گذاری **snake_case** (استثنا: `auth/refresh` که camelCase است — پایین‌تر) |
+| قالب داده | JSON با نام‌گذاری **snake_case** در همه‌ی endpointها (از جمله `auth/refresh`؛ بخش ۳.۱۰) |
 | `Content-Type` | `application/json` فقط روی درخواست‌های دارای بدنه |
 | احراز هویت | هدر `Authorization: Bearer <access_token>` به‌صورت خودکار روی همه‌ی درخواست‌ها (اگر توکن ذخیره شده باشد) |
 | پیام‌های خطای JSON | فیلدهای ناشناخته نادیده گرفته می‌شوند (`ignoreUnknownKeys = true`) |
 | فیلدهای null | هم `null` و هم حذف کامل فیلد مجاز است (تقریباً همه‌ی فیلدهای پاسخ مقدار پیش‌فرض دارند؛ استثناها در بخش ۱.۲) |
 | Envelope | **ندارد**؛ بدنه‌ی پاسخ مستقیماً همان مدل است |
-| Timeout کلاینت | `1_800ms` برای هر درخواست (Review, Quiz, Stats, Learning) |
+| Timeout کلاینت | `10_000ms` (`AppConfig.API_TIMEOUT_MS`) برای هر درخواست (Review, Quiz, Stats, Learning)؛ سقف اضطراری Ktor ‏`HttpTimeout` ‏(30s) |
 | صفحه‌بندی | ندارد؛ همه‌ی لیست‌ها snapshot کامل‌اند |
 | کدهای وضعیت | هر status غیر از `2xx` در کلاینت به خطا تبدیل می‌شود (بدنه‌ی خطا خوانده نمی‌شود) |
 
 ### ۱.۱ نکات حیاتی برای تیم بک‌اند
 
-1. **بودجه‌ی زمانی ۱.۸ ثانیه:** اگر سرور کند باشد یا timeout شود، کلاینت خطا را می‌بلعد و بی‌صدا به کاتالوگ محلی برمی‌گردد. یعنی «کندی سرور» از دید کاربر = «محتوای قدیمی/دمو»، بدون هیچ پیام خطا. پاسخ‌ها باید زیر ~۱.۵ ثانیه باشند.
-2. **بدنه‌ی خالی ممنوع (برای endpointهای نوشتن):** همه‌ی پاسخ‌ها باید JSON معتبر با ۲۰۰ باشند. `204 No Content` باعث خطای deserialization می‌شود و در Learning به کاربر «ذخیره نشد» نشان داده می‌شود.
+1. **بودجه‌ی زمانی ۱۰ ثانیه:** کلاینت روی هر درخواست تا `10_000ms` صبر می‌کند (`AppConfig.API_TIMEOUT_MS` + سقف اضطراری Ktor ‏`HttpTimeout`). سرور فقط باید از بخش عمده‌ی این بودجه فاصله داشته باشد (هدف: پاسخ زیر ~۲ ثانیه برای UX جادویی و زیر ۱۰ ثانیه به‌صورت سخت‌گیرانه)؛ اما timeout واقعی همچنان ممکن است در صورت خرابی شبکه/سرور رخ بدهد، در آن صورت کلاینت خطا را به داده‌ی محلی (bundled catalog) تبدیل می‌کند تا صفحه‌ها هرگز خالی نمانند. این fallback برای حالت آفلاینِ واقعی by-design است، نه رفتار پنهان دائمی.
+2. **بدنه‌ی خالی برای endpointهای نوشتن مجاز است:** کلاینت برای همه‌ی عملیات نوشتن (`postUnit`/`putUnit`/`deleteUnit`) هر status در بازه‌ی 2xx — چه `200` با بدنه‌ی JSON چه `204 No Content` — را موفق می‌داند و بدنه را اصلاً نمی‌خواند (`KtorClientWrapper`). ذخیره‌ی Learning وقتی موفق است که پاسخ 2xx باشد؛ دیگر به‌خاطر `{ "success": true }` نبودن «ذخیره نشد» نشان داده نمی‌شود.
 3. **قرارداد پیشنهادی خطا:** `{ "message": "پیام قابل نمایش", "code": "VALIDATION_ERROR" }` با status مناسب (`400`, `401`, `404`, `409`, `429`). کلاینت فعلاً متن `message` را نمایش نمی‌دهد، اما برای دیباگ و نسخه‌های بعدی لازم است.
 4. **احراز هویت و ۴۰۱:** روی پاسخ `401`، کلاینت یک‌بار `POST auth/refresh` را صدا می‌زند، توکن را جایگزین می‌کند و همان درخواست را تکرار می‌کند. اگر refresh شکست بخورد، توکن پاک می‌شود و رویداد `SessionExpired` منتشر می‌شود؛ `App()` با `SessionExpiryEffect` آن را می‌گیرد، استک را به قیف ورود ریست می‌کند و پیام «نشست شما منقضی شد» را نشان می‌دهد. پس از سمت سرور فقط لازم است `401` درست برگردانده شود.
-5. **نام‌گذاری:** همه‌چیز snake_case است جز `auth/refresh` (به بخش ۳.۱۰ نگاه کنید). همین را رعایت کنید تا کلاینت بدون تغییر کار کند.
+5. **نام‌گذاری: همه‌چیز snake_case است** — از جمله `auth/refresh` (`access_token`، `refresh_token`، `token_type`، `expires_in`). DTOها در کلاینت با `@SerialName` snake_case هستند (`DefaultTokenRefresher` در `core-network`)، پس سرور برای هیچ endpointی camelCase نگیرد.
 6. **شناسه‌ها opaque هستند:** نمونه‌ها `word_abandon_1`، `pkg_504_essential`، `pkg_ielts_gold`. هر رشته‌ای که در URL امن باشد قبول است؛ فقط ثابت بماند.
 
 ### ۱.۲ استثناهای «اجباری»
@@ -181,7 +181,7 @@
 | --- | --- |
 | Path param | `wordId` |
 | بدنه | `{ "rating": 3 }` |
-| پاسخ موفق | `200` + `{ "success": true, "message": null }` |
+| پاسخ موفق | هر status در بازه‌ی 2xx (با بدنه یا `204` خالی؛ کلاینت بدنه را نمی‌خواند) |
 
 معنی `rating` (کلاینت دقیقاً همین چهار مقدار را می‌فرستد):
 
@@ -199,7 +199,7 @@
 | مورد | مقدار |
 | --- | --- |
 | بدنه | `{ "bookmarked": true }` (وضعیت نهایی، نه toggle) |
-| پاسخ موفق | `200` + `{ "success": true }` |
+| پاسخ موفق | هر status در بازه‌ی 2xx (با بدنه یا `204` خالی؛ کلاینت بدنه را نمی‌خواند) |
 
 نکته: این endpoint باید **idempotent** باشد (همان مقدار تکراری = همان نتیجه). کلاینت وضعیت را خوش‌بینانه روی UI اعمال می‌کند و بعد این درخواست را می‌فرستد؛ اگر شکست بخورد، UI تا پایان عمر پروسه همان وضعیت را نگه می‌دارد.
 
@@ -303,7 +303,7 @@
 | مورد | مقدار |
 | --- | --- |
 | بدنه | `{ "question_id": "q_abandon_meaning", "is_correct": true }` |
-| پاسخ موفق | `200` + `{ "success": true }` |
+| پاسخ موفق | هر status در بازه‌ی 2xx (با بدنه یا `204` خالی؛ کلاینت بدنه را نمی‌خواند) |
 
 نکته: `question_id` همان `id`ی است که در `GET quiz/session` آمده (یا fallbackی که کلاینت ساخته). ارسال تکراری باید بی‌خطر باشد؛ کلاینت نتیجه را از سمت خودش هم محاسبه می‌کند و این درخواست best-effort است.
 
@@ -439,7 +439,7 @@
 | --- | --- |
 | Path param | `packageId` مثل `pkg_504_essential` |
 | بدنه | `{ "daily_quota": 25, "practice_mode": "quiz", "is_active": true }` |
-| پاسخ موفق | `200` + `{ "success": true }` |
+| پاسخ موفق | هر status در بازه‌ی 2xx (با بدنه یا `204` خالی؛ کلاینت بدنه را نمی‌خواند) |
 
 - `daily_quota` در کلاینت به بازه‌ی `5..60` clamp می‌شود؛ سرور هم همین را اعتبارسنجی کند (`400` بیرون از بازه).
 - `practice_mode` فقط `flashcards` یا `quiz`.
@@ -452,22 +452,22 @@
 | مورد | مقدار |
 | --- | --- |
 | بدنه | ندارد |
-| پاسخ موفق | `200` + `{ "success": true }` |
+| پاسخ موفق | هر status در بازه‌ی 2xx (با بدنه یا `204` خالی؛ کلاینت بدنه را نمی‌خواند) |
 
 معنی: تنظیمات شخصی کاربر برای این بسته حذف شود و پلن پیشنهادی Learnian (`recommended_daily_words` + `flashcards` + فعال) برگردد. بعد از موفقیت، کاتالوگ مجدداً خوانده می‌شود.
 
-### ۳.۱۰ `POST auth/refresh` — تازه‌سازی توکن (تنها endpoint با camelCase)
+### ۳.۱۰ `POST auth/refresh` — تازه‌سازی توکن (snake_case)
 
 | مورد | مقدار |
 | --- | --- |
 | Auth | بدون توکن (کلاینت مستقل و بدون Bearer) |
-| بدنه | `{ "refreshToken": "..." }` |
-| پاسخ موفق | `200` + `{ "accessToken": "...", "refreshToken": "...", "tokenType": "Bearer", "expiresIn": 3600 }` |
+| بدنه | `{ "refresh_token": "..." }` |
+| پاسخ موفق | `200` + `{ "access_token": "...", "refresh_token": "...", "token_type": "Bearer", "expires_in": 3600 }` |
 | پاسخ ناموفق | هر status غیر 2xx یا بدنه‌ی نامعتبر → توکن پاک می‌شود و کاربر به صفحه‌ی ورود می‌رود |
 
-⚠️ این endpoint **camelCase** است (`accessToken` نه `access_token`) چون DTO آن `@SerialName` ندارد. اگر snake_case می‌فرستید، باید `RefreshTokenResponse` در `core-network` به‌روزرسانی شود.
+همه‌ی فیلدها snake_case هستند، مثل بقیه‌ی قرارداد (DTOها در `DefaultTokenRefresher` با `@SerialName` پیاده شده‌اند)؛ سرور باید دقیقاً همین نام‌ها را بفرستد.
 
-رفتار کلاینت: روی `401` هر endpoint دیگر، یک‌بار refresh صدا زده می‌شود؛ اگر موفق باشد همان درخواست تکرار می‌شود و اگر ناموفق باشد توکن پاک و رویداد `SessionExpired` منتشر می‌شود؛ `SessionExpiryEffect` در `App.kt` شنونده‌ی آن است و کاربر را به صفحه‌ی ورود برمی‌گرداند. `refreshToken` چرخشی (rotation) پشتیبانی می‌شود: اگر مقدار جدید بفرستید، ذخیره می‌شود؛ اگر `null` بفرستید، همان قبلی می‌ماند.
+رفتار کلاینت: روی `401` هر endpoint دیگر، یک‌بار refresh صدا زده می‌شود؛ اگر موفق باشد همان درخواست تکرار می‌شود و اگر ناموفق باشد توکن پاک و رویداد `SessionExpired` منتشر می‌شود؛ `SessionExpiryEffect` در `App.kt` شنونده‌ی آن است و کاربر را به صفحه‌ی ورود برمی‌گرداند. `refresh_token` چرخشی (rotation) پشتیبانی می‌شود: اگر مقدار جدید بفرستید، ذخیره می‌شود؛ اگر `null` بفرستید، همان قبلی می‌ماند.
 
 ---
 
@@ -659,14 +659,14 @@
 ## ۷. چک‌لیست تحویل به بک‌اند
 
 - [ ] ۹ اندپوینت بخش ۲ با همین مسیرها و همین نام فیلدها (snake_case) پیاده شود.
-- [ ] `POST auth/refresh` با camelCase (یا هماهنگی برای تغییر DTO کلاینت).
-- [ ] همه‌ی پاسخ‌های نوشتن بدنه‌ی JSON `{ "success": true }` داشته باشند (نه `204`).
+- [ ] `POST auth/refresh` هم با snake_case (`access_token`، `refresh_token`، `token_type`، `expires_in`).
+- [ ] همه‌ی پاسخ‌های نوشتن در بازه‌ی 2xx باشند؛ بدنه اختیاری است (`204` خالی هم مجاز است).
 - [ ] کدهای وضعیت و قرارداد خطای یکسان (`message` + `code`).
 - [ ] `review_progress.current_index` سمت سرور جلو برود؛ کلاینت هیچ‌وقت آن را تغییر نمی‌دهد.
 - [ ] `fsrs_intervals.*_text` به‌صورت متن آماده و لوکالایز (فارسی) برگردد.
 - [ ] `POST .../bookmark` و `PUT .../plan` ایدمپوتنت باشند.
 - [ ] در `quiz/session`: `correct_option_id` همیشه یکی از `options[].id` باشد و `word` برای همه‌ی انواع پر باشد.
-- [ ] زمان پاسخ زیر ۱.۵ ثانیه (timeout کلاینت ۱.۸ ثانیه است و خطا بی‌صدا به داده‌ی محلی سقوط می‌کند).
+- [ ] زمان پاسخ به‌راحتی زیر ۱۰ ثانیه باشد (بهترین هدف: زیر ~۲ ثانیه)؛ timeout کلاینت `10_000ms` است و در خرابی واقعی، fallback به داده‌ی محلی by-design است.
 - [ ] یک محیط mock/contract-test بر اساس همین نمونه‌های JSON برای تست کلاینت فراهم شود.
 - [ ] `401` بدون امکان refresh باید رفتار یکنواخت داشته باشد (کلاینت پس از پاک‌شدن توکن، همه‌ی درخواست‌ها را بدون `Authorization` می‌فرستد).
 
@@ -693,19 +693,19 @@
 ## Appendix — English quick reference
 
 All paths are relative to `https://api-test.learnian.com/api/` (production: `https://api.learnian.com/api/`).
-Every request carries `Authorization: Bearer <access_token>` when a session exists. JSON is **snake_case**, except `POST auth/refresh` (camelCase). Responses are raw objects - no envelope. Non-2xx is treated as a failure; writes must return `200` with a JSON body (`204` breaks the client). Client timeout is **1.8s**, after which the app silently falls back to bundled data.
+Every request carries `Authorization: Bearer <access_token>` when a session exists. JSON is **snake_case everywhere**, including `POST auth/refresh`. Responses are raw objects - no envelope. Non-2xx is treated as a failure; write endpoints may answer any `2xx` (a JSON body or an empty `204` - the client never reads write bodies). Client per-request timeout is **10s** (`AppConfig.API_TIMEOUT_MS`, plus a 30s Ktor safety net); on a real timeout/error the app falls back to bundled data (offline-first by design).
 
 | Method | Path | Purpose | Request body | 200 response |
 | --- | --- | --- | --- | --- |
 | GET | `words/{wordId}` | Full word detail | - | `WordDetail` (all fields optional) |
-| POST | `words/{wordId}/reviews` | Submit FSRS grade | `{ rating: 1..4 }` | `{ success: true }` |
-| POST | `words/{wordId}/bookmark` | Idempotent bookmark | `{ bookmarked: bool }` | `{ success: true }` |
+| POST | `words/{wordId}/reviews` | Submit FSRS grade | `{ rating: 1..4 }` | any 2xx (body ignored) |
+| POST | `words/{wordId}/bookmark` | Idempotent bookmark | `{ bookmarked: bool }` | any 2xx (body ignored) |
 | GET | `quiz/session` | One quiz round | - | `QuizSession` (5 question types) |
-| POST | `quiz/answers` | Report one answer | `{ question_id, is_correct }` | `{ success: true }` |
+| POST | `quiz/answers` | Report one answer | `{ question_id, is_correct }` | any 2xx (body ignored) |
 | GET | `stats/dashboard` | Whole stats tab | - | `StatsDashboard` (all 8 sections required) |
 | GET | `learning/catalog` | Packages + enrollments | - | `{ packages[], enrollments[], study_capacity }` |
-| PUT | `learning/packages/{packageId}/plan` | Save study plan | `{ daily_quota, practice_mode, is_active }` | `{ success: true }` |
-| DELETE | `learning/packages/{packageId}/plan` | Reset to recommended plan | - | `{ success: true }` |
-| POST | `auth/refresh` | Rotate tokens (camelCase!) | `{ refreshToken }` | `{ accessToken, refreshToken, tokenType, expiresIn }` |
+| PUT | `learning/packages/{packageId}/plan` | Save study plan | `{ daily_quota, practice_mode, is_active }` | any 2xx (body ignored) |
+| DELETE | `learning/packages/{packageId}/plan` | Reset to recommended plan | - | any 2xx (body ignored) |
+| POST | `auth/refresh` | Rotate tokens | `{ refresh_token }` | `{ access_token, refresh_token, token_type, expires_in }` |
 
 Not implemented in the client yet (proposed contracts, see section 4): `POST auth/otp/send`, `POST auth/otp/verify`, `POST auth/password/verify`, `POST auth/logout`, `GET home/dashboard`, `GET users/me`, `GET config/app`, `GET words`.

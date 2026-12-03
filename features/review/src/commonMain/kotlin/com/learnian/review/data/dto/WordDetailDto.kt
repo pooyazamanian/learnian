@@ -104,6 +104,3 @@ internal data class RatingRequest(val rating: Int)
 
 @Serializable
 internal data class BookmarkRequest(val bookmarked: Boolean)
-
-@Serializable
-internal data class SimpleResponse(val success: Boolean = true, val message: String? = null)

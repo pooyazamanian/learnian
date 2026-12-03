@@ -74,8 +74,3 @@ data class QuizAnswerRequest(
     @SerialName("question_id") val questionId: String,
     @SerialName("is_correct") val isCorrect: Boolean,
 )
-
-@Serializable
-data class QuizAckDto(
-    @SerialName("success") val success: Boolean = true,
-)

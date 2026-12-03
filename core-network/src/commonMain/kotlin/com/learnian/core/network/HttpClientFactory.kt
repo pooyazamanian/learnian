@@ -6,6 +6,7 @@ import com.learnian.core.network.auth.TokenRefresher
 import com.learnian.core.network.auth.TokenStorage
 import com.learnian.core.network.config.AppConfig
 import io.ktor.client.HttpClient
+import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.auth.Auth
 import io.ktor.client.plugins.auth.providers.BearerTokens
 import io.ktor.client.plugins.auth.providers.bearer
@@ -43,6 +44,15 @@ class HttpClientFactory(
                         println("[KtorClient] $message")
                     }
                 }
+            }
+
+            // Network-level safety net: no request may hang forever, even if a
+            // caller forgot its own withTimeout guard. Feature data sources
+            // still apply the tighter AppConfig.API_TIMEOUT_MS budget.
+            install(HttpTimeout) {
+                connectTimeoutMillis = AppConfig.API_TIMEOUT_MS
+                socketTimeoutMillis = AppConfig.API_TIMEOUT_MS
+                requestTimeoutMillis = AppConfig.API_TIMEOUT_MS * 3
             }
 
             install(Auth) {

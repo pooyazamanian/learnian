@@ -66,10 +66,3 @@ data class StudyPlanRequest(
     @SerialName("practice_mode") val practiceMode: String,
     @SerialName("is_active") val isActive: Boolean,
 )
-
-/** Minimal acknowledgement payload of the write endpoints. */
-@Serializable
-data class SimpleResponse(
-    val success: Boolean = true,
-    val message: String? = null,
-)
