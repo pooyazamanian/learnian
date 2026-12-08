@@ -10,6 +10,7 @@ import com.learnian.profile.domain.repository.ProfileRepository
 import com.learnian.profile.presentation.mvi.SettingsEffect
 import com.learnian.profile.presentation.mvi.SettingsIntent
 import com.learnian.profile.presentation.mvi.SettingsState
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 
@@ -42,22 +43,22 @@ class SettingsViewModel(
             }
             is SettingsIntent.LoadProfile -> {
                 launchWithHandler {
-                    val profile = profileRepository.getProfile().getOrNull()
-                    if (profile != null) {
-                        updateState {
-                            copy(
-                                displayName = profile.displayName
-                                    ?: profile.username.orEmpty(),
-                                levelLabel = profile.cefrLevel?.uppercase().orEmpty(),
-                                avatarUrl = profile.avatarUrl,
-                            )
+                    profileRepository.getProfile()
+                        // The flow closes on its own once the repository has
+                        // nothing newer to send; only a first load can fail.
+                        .catch {
+                            val message = UiText.Resource(Res.string.profile_load_error).asStringAsync()
+                            sendEffect(SettingsEffect.ShowToast(message))
                         }
-                    } else {
-                        // Keep the neutral header, but tell the user the load failed
-                        // instead of leaving a silent placeholder behind.
-                        val message = UiText.Resource(Res.string.profile_load_error).asStringAsync()
-                        sendEffect(SettingsEffect.ShowToast(message))
-                    }
+                        .collect { profile ->
+                            updateState {
+                                copy(
+                                    displayName = profile.displayName ?: profile.username.orEmpty(),
+                                    levelLabel = profile.cefrLevel?.uppercase().orEmpty(),
+                                    avatarUrl = profile.avatarUrl,
+                                )
+                            }
+                        }
                 }
             }
             is SettingsIntent.SetThemeMode -> {

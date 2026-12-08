@@ -24,6 +24,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             implementation(libs.kotlin.stdlib)
+            implementation(libs.kotlinx.coroutines.core)
             api(libs.sqldelight.coroutines.extensions)
             implementation(libs.koin.core)
         }

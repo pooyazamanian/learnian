@@ -3,30 +3,43 @@ package com.learnian.core.database.me
 import com.learnian.core.database.AppDatabase
 import com.learnian.core.database.Me
 import com.learnian.core.database.cache.writeIfChanged
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * The single stored row describing the signed-in learner.
  *
  * Writes are column-scoped: `auth/me` owns the identity columns and `profile/me`
  * owns the profile columns, so a stale answer from one endpoint can never erase
- * what the other one saved. Each writer also compares first, so a repeated
- * answer does not touch the database at all.
+ * what the other one saved. Each writer reports whether it actually wrote, so
+ * the caller knows a repeated answer changed nothing.
+ *
+ * All access runs off the caller's dispatcher: callers are ViewModel coroutines
+ * on Main, and SQLite must not be driven from there.
  */
-class MeLocalSource(private val database: AppDatabase) {
+class MeLocalSource(
+    private val database: AppDatabase,
+    private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
+) {
 
-    fun read(): Me? = database.meQueries.selectMe().executeAsOneOrNull()
+    suspend fun read(): Me? = withContext(dispatcher) { readBlocking() }
 
-    fun saveIdentity(userId: String?, phoneNumber: String?, isVerified: Boolean) {
+    /** @return `true` when the identity actually changed on disk. */
+    suspend fun saveIdentity(userId: String?, phoneNumber: String?, isVerified: Boolean): Boolean {
         val next = IdentitySnapshot(userId, phoneNumber, isVerified)
-        writeIfChanged(read()?.identitySnapshot(), next) {
-            database.transaction {
-                database.meQueries.ensureMeRow()
-                database.meQueries.updateIdentity(userId, phoneNumber, isVerified)
+        return withContext(dispatcher) {
+            writeIfChanged(readBlocking()?.identitySnapshot(), next) {
+                database.transaction {
+                    database.meQueries.ensureMeRow()
+                    database.meQueries.updateIdentity(userId, phoneNumber, isVerified)
+                }
             }
         }
     }
 
-    fun saveProfile(
+    /** @return `true` when the profile actually changed on disk. */
+    suspend fun saveProfile(
         username: String?,
         displayName: String?,
         avatarUrl: String?,
@@ -34,7 +47,7 @@ class MeLocalSource(private val database: AppDatabase) {
         levelSource: String?,
         countryCode: String?,
         bio: String?,
-    ) {
+    ): Boolean {
         val next = ProfileSnapshot(
             username = username,
             displayName = displayName,
@@ -44,24 +57,28 @@ class MeLocalSource(private val database: AppDatabase) {
             countryCode = countryCode,
             bio = bio,
         )
-        writeIfChanged(read()?.profileSnapshot(), next) {
-            database.transaction {
-                database.meQueries.ensureMeRow()
-                database.meQueries.updateProfile(
-                    username = username,
-                    display_name = displayName,
-                    avatar_url = avatarUrl,
-                    cefr_level = cefrLevel,
-                    level_source = levelSource,
-                    country_code = countryCode,
-                    bio = bio,
-                )
+        return withContext(dispatcher) {
+            writeIfChanged(readBlocking()?.profileSnapshot(), next) {
+                database.transaction {
+                    database.meQueries.ensureMeRow()
+                    database.meQueries.updateProfile(
+                        username = username,
+                        display_name = displayName,
+                        avatar_url = avatarUrl,
+                        cefr_level = cefrLevel,
+                        level_source = levelSource,
+                        country_code = countryCode,
+                        bio = bio,
+                    )
+                }
             }
         }
     }
 
     /** Dropping the session must not leave the previous learner on disk. */
-    fun clear() = database.meQueries.deleteMe()
+    suspend fun clear() = withContext(dispatcher) { database.meQueries.deleteMe() }
+
+    private fun readBlocking(): Me? = database.meQueries.selectMe().executeAsOneOrNull()
 
     /** Only the columns one endpoint owns, so the comparison stays column-scoped. */
     private data class IdentitySnapshot(

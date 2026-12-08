@@ -130,7 +130,7 @@ class AuthRepositoryImpl(
     }
 
     /** A sign-in answer is the first identity we ever see, so it seeds the cache. */
-    private fun AuthResponseDto.storeIdentity(): UserSession {
+    private suspend fun AuthResponseDto.storeIdentity(): UserSession {
         val session = UserSession(
             userId = user.id,
             phoneNumber = user.phoneNumber ?: user.phone.orEmpty(),
@@ -140,7 +140,7 @@ class AuthRepositoryImpl(
         return session
     }
 
-    private fun UserSession.rememberLocally() {
+    private suspend fun UserSession.rememberLocally() {
         meLocalSource.saveIdentity(
             userId = userId,
             phoneNumber = phoneNumber.ifBlank { null },
