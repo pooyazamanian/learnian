@@ -44,7 +44,7 @@ fun initKoin(appDeclaration: KoinAppDeclaration = {}) {
     if (KoinPlatform.getKoinOrNull() == null) {
         startKoin {
             appDeclaration()
-            modules(appModules)
+            modules(appModules + platformModules)
         }
     }
 }
