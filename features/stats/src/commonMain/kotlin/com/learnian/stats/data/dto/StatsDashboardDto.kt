@@ -32,12 +32,13 @@ data class VocabularySummaryDto(
     @SerialName("total_words") val totalWords: Int = 0,
     @SerialName("added_this_week") val addedThisWeek: Int = 0,
     @SerialName("mastered_words") val masteredWords: Int = 0,
-    @SerialName("mastered_percent") val masteredPercent: Int = 0,
+    @SerialName("mastered_percent") val masteredPercent: Int? = null,
 )
 
 @Serializable
 data class AccuracySummaryDto(
-    @SerialName("correct_percent") val correctPercent: Int = 0,
+    // The backend sends `null` until the first graded answer.
+    @SerialName("correct_percent") val correctPercent: Int? = null,
     @SerialName("target_percent") val targetPercent: Int = 0,
 )
 
@@ -50,7 +51,7 @@ data class StreakSummaryDto(
 @Serializable
 data class WeeklyActivityDto(
     @SerialName("total_minutes") val totalMinutes: Int = 0,
-    @SerialName("average_minutes") val averageMinutes: Int = 0,
+    @SerialName("average_minutes") val averageMinutes: Double? = null,
     @SerialName("days") val days: List<DayActivityDto> = emptyList(),
 )
 
@@ -76,8 +77,8 @@ data class MasterySegmentDto(
 
 @Serializable
 data class StabilitySummaryDto(
-    @SerialName("retrievability_percent") val retrievabilityPercent: Float = 0f,
-    @SerialName("stability_days") val stabilityDays: Float = 0f,
+    @SerialName("retrievability_percent") val retrievabilityPercent: Float? = null,
+    @SerialName("stability_days") val stabilityDays: Float? = null,
     @SerialName("stability_target_days") val stabilityTargetDays: Int = 0,
     @SerialName("security") val security: String? = null,
 )

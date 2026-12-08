@@ -36,6 +36,7 @@ kotlin {
             implementation(project(":core-view"))
             implementation(project(":core-system"))
             implementation(project(":core-datastore"))
+            implementation(project(":core-network"))
 
             // Compose Multiplatform dependencies
             implementation(libs.compose.runtime)

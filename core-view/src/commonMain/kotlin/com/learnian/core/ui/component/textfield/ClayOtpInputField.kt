@@ -66,7 +66,10 @@ fun ClayOtpInputField(
             onValueChange = { input ->
                 val filtered = input.filter { it.isDigit() }.take(length)
                 onValueChange(filtered)
-                if (filtered.length == length) {
+                // Only the change that actually completes the code may auto-submit.
+                // Re-emissions of an unchanged value (focus loss, disabling the field
+                // while a request runs) must not fire a second single-use request.
+                if (filtered.length == length && filtered != value) {
                     onComplete?.invoke()
                 }
             },

@@ -22,7 +22,16 @@ class HttpClientFactory(
     private val tokenStorage: TokenStorage,
     private val tokenRefresher: TokenRefresher? = null
 ) {
-    fun create(): HttpClient {
+    fun create(): HttpClient = build(attachesToken = true)
+
+    /**
+     * The same client without the bearer plugin. Only the auth feature needs it:
+     * `auth/refresh` carries its own credential and must never be answered by
+     * another refresh request.
+     */
+    fun createUnauthenticated(): HttpClient = build(attachesToken = false)
+
+    private fun build(attachesToken: Boolean): HttpClient {
         return HttpClient {
             defaultRequest {
                 url(AppConfig.currentBaseUrl)
@@ -55,6 +64,8 @@ class HttpClientFactory(
                 requestTimeoutMillis = AppConfig.API_TIMEOUT_MS * 3
             }
 
+            if (!attachesToken) return@HttpClient
+
             install(Auth) {
                 bearer {
                     loadTokens {
@@ -73,7 +84,6 @@ class HttpClientFactory(
 
                         val refreshedToken = tokenRefresher?.refreshToken(currentToken)
                         if (refreshedToken != null) {
-                            tokenStorage.saveToken(refreshedToken)
                             BearerTokens(
                                 accessToken = refreshedToken.accessToken,
                                 refreshToken = refreshedToken.refreshToken ?: ""

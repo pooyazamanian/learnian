@@ -26,6 +26,7 @@ import com.learnian.stats.domain.model.StreakSummary
 import com.learnian.stats.domain.model.VocabularySummary
 import com.learnian.stats.domain.model.Weekday
 import com.learnian.stats.domain.model.WeeklyActivitySummary
+import kotlin.math.roundToInt
 
 /**
  * Maps the wire snapshot into the domain model.
@@ -55,7 +56,9 @@ fun StatsDashboardDto.toDomain(): StatsDashboard? {
         memory = memoryDto.toDomain(),
         vocabulary = vocabularyDto.toDomain(),
         accuracy = AccuracySummary(
-            correctPercent = accuracyDto.correctPercent,
+            // A measured value stays measured; the UI renders 0 for "not yet
+            // measured" instead of inventing an accuracy the server never sent.
+            correctPercent = accuracyDto.correctPercent ?: 0,
             targetPercent = accuracyDto.targetPercent,
         ),
         streak = streakDto.toDomain(),
@@ -78,7 +81,7 @@ private fun VocabularySummaryDto.toDomain() = VocabularySummary(
     totalWords = totalWords,
     addedThisWeek = addedThisWeek,
     masteredWords = masteredWords,
-    masteredPercent = masteredPercent,
+    masteredPercent = masteredPercent ?: 0,
 )
 
 private fun StreakSummaryDto.toDomain() = StreakSummary(
@@ -88,7 +91,7 @@ private fun StreakSummaryDto.toDomain() = StreakSummary(
 
 private fun WeeklyActivityDto.toDomain(days: List<DayActivity>) = WeeklyActivitySummary(
     totalMinutes = totalMinutes,
-    averageMinutes = averageMinutes,
+    averageMinutes = averageMinutes?.roundToInt() ?: 0,
     days = days,
 )
 
@@ -111,8 +114,8 @@ private fun MasterySegmentDto.toDomain(): MasterySegment? {
 }
 
 private fun StabilitySummaryDto.toDomain() = StabilitySummary(
-    retrievabilityPercent = retrievabilityPercent,
-    stabilityDays = stabilityDays,
+    retrievabilityPercent = retrievabilityPercent ?: 0f,
+    stabilityDays = stabilityDays ?: 0f,
     stabilityTargetDays = stabilityTargetDays,
     security = security.toSecurity(),
 )

@@ -31,6 +31,7 @@ import com.learnian.core.ui.theme.Spacing
 import com.learnian.core.view.resources.Res
 import com.learnian.core.view.resources.fire
 import com.learnian.core.view.resources.home_greeting_format
+import com.learnian.core.view.resources.home_greeting_guest
 import com.learnian.core.view.resources.home_streak_continuous
 import com.learnian.core.view.resources.home_user_level_default
 import com.learnian.core.view.resources.streak_days_format
@@ -53,6 +54,10 @@ fun HomeGreetingHeader(
     onStreakClick: (() -> Unit)? = null,
     onAvatarClick: (() -> Unit)? = null,
 ) {
+    // The server owns the name; until it arrives a neutral localized placeholder
+    // keeps the greeting readable instead of an empty "!".
+    val displayName = userName.ifBlank { stringResource(Res.string.home_greeting_guest) }
+
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -79,7 +84,7 @@ fun HomeGreetingHeader(
                         ),
                     contentAlignment = Alignment.Center,
                 ) {
-                    val initialLetter = userName.trim().firstOrNull()?.toString() ?: "ش"
+                    val initialLetter = displayName.trim().firstOrNull()?.toString().orEmpty()
                     Text(
                         text = initialLetter,
                         style = AppTypography.headlineMedium.copy(
@@ -105,7 +110,7 @@ fun HomeGreetingHeader(
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Text(
-                    text = stringResource(Res.string.home_greeting_format, userName),
+                    text = stringResource(Res.string.home_greeting_format, displayName),
                     style = AppTypography.headlineSmall.copy(
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 18.sp,

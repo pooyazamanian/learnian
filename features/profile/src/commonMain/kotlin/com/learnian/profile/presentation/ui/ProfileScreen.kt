@@ -33,6 +33,9 @@ import com.learnian.core.view.resources.Res
 import com.learnian.core.view.resources.ic_palette
 import com.learnian.core.view.resources.ic_tune
 import com.learnian.core.view.resources.profile_learning_settings_title
+import com.learnian.core.view.resources.profile_user_name_guest
+import com.learnian.core.view.resources.profile_vocab_level
+import com.learnian.core.view.resources.profile_vocab_level_format
 import com.learnian.core.view.resources.settings_appearance
 import com.learnian.profile.presentation.component.ProfileAppearanceCard
 import com.learnian.profile.presentation.component.ProfileFooterSection
@@ -54,6 +57,7 @@ import org.koin.compose.viewmodel.koinViewModel
 fun ProfileScreen(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(16.dp),
+    onLoggedOut: () -> Unit = {},
     viewModel: SettingsViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -87,6 +91,16 @@ fun ProfileScreen(
             // 1. Gamified Profile Overview Header Card
             ProfileHeaderCard(
                 modifier = Modifier.fillMaxWidth(),
+                userName = state.displayName.ifEmpty {
+                    stringResource(Res.string.profile_user_name_guest)
+                },
+                userAvatarUrl = state.avatarUrl,
+                // The backend sends the CEFR code only, so keep the label around it.
+                vocabLevelText = if (state.levelLabel.isNotEmpty()) {
+                    stringResource(Res.string.profile_vocab_level_format, state.levelLabel)
+                } else {
+                    stringResource(Res.string.profile_vocab_level)
+                },
                 onEditAvatarClick = { /* Handle edit avatar / change photo */ },
             )
 
@@ -172,7 +186,7 @@ fun ProfileScreen(
             // 8. Logout Button & Version Footer
             ProfileFooterSection(
                 modifier = Modifier.fillMaxWidth(),
-                onLogoutClick = { /* Handle user logout */ },
+                onLogoutClick = onLoggedOut,
             )
         }
     }

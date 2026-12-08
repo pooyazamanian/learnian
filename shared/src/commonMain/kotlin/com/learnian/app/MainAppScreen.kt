@@ -108,6 +108,7 @@ fun MainAppScreen(
     initialRoute: AppRoute.MainApp = AppRoute.MainApp.Home,
     isForeground: Boolean = true,
     onNavigateToRoute: ((AppRoute) -> Unit)? = null,
+    onLogout: (() -> Unit)? = null,
 ) {
     val tabs = remember { MainBottomTab.entries }
     val initialIndex = remember(initialRoute) {
@@ -295,6 +296,7 @@ fun MainAppScreen(
                             MainBottomTab.Settings -> ProfileScreen(
                                 modifier = Modifier.fillMaxSize(),
                                 contentPadding = contentPadding,
+                                onLoggedOut = { onLogout?.invoke() },
                             )
                         }
                     }

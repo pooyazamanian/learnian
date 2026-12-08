@@ -55,9 +55,11 @@
     <string name="settings_saved_success">Settings saved successfully</string>
 
     <!-- Profile Header Card -->
-    <string name="profile_user_name_default">Pouria Rezaei</string>
     <string name="profile_pro_badge">Golden Pro Member (Learnian Pro) ✨</string>
     <string name="profile_vocab_level">Vocabulary Level: C1 Advanced • Level 28</string>
+    <string name="profile_user_name_guest">Learner</string>
+    <string name="profile_vocab_level_format">Vocabulary Level: %1$s</string>
+    <string name="profile_load_error">Could not load your profile</string>
     <string name="profile_progress_to_level">Progress to Level %1$s</string>
     <string name="profile_xp_format">XP %2$s / %1$s</string>
     <string name="profile_edit_avatar_desc">Edit Profile Picture</string>
@@ -108,6 +110,7 @@
 
     <!-- Home Dashboard & Cards -->
     <string name="home_greeting_format">Hello %1$s! 👋</string>
+    <string name="home_greeting_guest">there</string>
     <string name="home_user_level_default">Level B1 • Intermediate</string>
     <string name="home_streak_continuous">Continuous Streak</string>
     <string name="home_owl_title">Learnyan Wise Owl</string>
@@ -148,6 +151,9 @@
     <string name="auth_error_phone_invalid_length">Mobile number must be 11 digits</string>
     <string name="auth_error_invalid_phone">Invalid phone number</string>
     <string name="auth_error_invalid_otp">Verification code must be 5 digits</string>
+    <string name="auth_error_otp_send_failed">Could not send the verification code. Check your connection and try again</string>
+    <string name="auth_error_otp_rejected">Code is invalid or expired. Request a new one</string>
+    <string name="auth_error_verify_failed">Could not verify the code. Check your connection and try again</string>
     <string name="auth_success_welcome">Welcome to Learnian!</string>
     <string name="auth_session_expired">Your session has expired. Please sign in again.</string>
     <string name="auth_password_title">Password</string>

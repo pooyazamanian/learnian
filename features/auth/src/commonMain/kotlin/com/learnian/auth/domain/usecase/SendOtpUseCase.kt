@@ -3,6 +3,8 @@ package com.learnian.auth.domain.usecase
 import com.learnian.auth.domain.repository.AuthRepository
 import com.learnian.base.BaseUseCase
 import com.learnian.base.UiText
+import com.learnian.core.view.resources.Res
+import com.learnian.core.view.resources.auth_error_otp_send_failed
 
 sealed interface SendOtpResult {
     data class Success(val normalizedPhone: String) : SendOtpResult
@@ -26,9 +28,11 @@ class SendOtpUseCase(
                 val result = authRepository.sendOtp(validation.normalizedPhone)
                 result.fold(
                     onSuccess = { SendOtpResult.Success(validation.normalizedPhone) },
-                    onFailure = { throwable ->
-                        SendOtpResult.Error(UiText.DynamicString(throwable.message ?: "Authentication error"))
-                    }
+                    // The backend text is not a user-facing message: show a
+                    // localized, actionable error instead of the raw exception.
+                    onFailure = {
+                        SendOtpResult.Error(UiText.Resource(Res.string.auth_error_otp_send_failed))
+                    },
                 )
             }
         }

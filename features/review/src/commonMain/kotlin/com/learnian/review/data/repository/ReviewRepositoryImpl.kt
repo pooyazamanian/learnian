@@ -7,7 +7,9 @@ import com.learnian.review.data.remote.ReviewApi
 import com.learnian.review.data.sample.ReviewLibraryCatalog
 import com.learnian.review.data.sample.WordCatalog
 import com.learnian.review.domain.model.FsrsRating
+import com.learnian.review.domain.model.LibraryWord
 import com.learnian.review.domain.model.ReviewLibrary
+import com.learnian.review.domain.model.WordMasteryStatus
 import com.learnian.review.domain.model.WordReviewData
 import com.learnian.review.domain.model.buildReviewLibrary
 import com.learnian.review.domain.repository.ReviewRepository
@@ -55,16 +57,48 @@ class ReviewRepositoryImpl(
     }
 
     /**
-     * Builds the hub from the same catalog the detail screen resolves, so every
-     * card is guaranteed to open a real word card. Bookmarks are applied from
-     * the local overrides, keeping the saved list in sync with the detail screen.
+     * Builds the hub from the caller's real study-plan vocabulary when the
+     * backend is reachable, so the list reflects the words the learner actually
+     * studies. This endpoint only carries the card identity plus the learner's
+     * mastery state; the FSRS counters stay at the domain defaults (0) because
+     * the review domain owns them and the deep-dive screen loads the full word
+     * page on open. When the backend is offline the bundled catalog keeps the
+     * hub usable.
      */
     override suspend fun getLibrary(): Result<ReviewLibrary> {
-        val words = catalog.all().map { word ->
-            word.toLibraryWord(
-                progress = libraryCatalog.progressFor(word.wordId),
-                isSaved = bookmarkOverrides[word.wordId] ?: word.isBookmarked,
-            )
+        val remoteWords = api.fetchMyWords()
+        val words = if (remoteWords != null) {
+            remoteWords.map { dto ->
+                LibraryWord(
+                    wordId = dto.vocabularyId,
+                    term = dto.lemma,
+                    phonetic = "",
+                    level = dto.cefrLevel.orEmpty(),
+                    partOfSpeechFa = "",
+                    partOfSpeechEn = dto.partOfSpeech.orEmpty(),
+                    meaning = dto.translation.orEmpty(),
+                    explanation = "",
+                    simpleEnglishDefinition = "",
+                    example = "",
+                    examplePersian = "",
+                    tags = listOfNotNull(dto.deckTitle),
+                    isSaved = bookmarkOverrides[dto.vocabularyId] ?: false,
+                    masteryPercent = 0,
+                    reviewCount = 0,
+                    stabilityHours = 0,
+                    difficulty = 3,
+                    lastReviewedHoursAgo = 0,
+                    nextReviewDays = 0f,
+                    status = dto.status.toMasteryStatus(),
+                )
+            }
+        } else {
+            catalog.all().map { word ->
+                word.toLibraryWord(
+                    progress = libraryCatalog.progressFor(word.wordId),
+                    isSaved = bookmarkOverrides[word.wordId] ?: word.isBookmarked,
+                )
+            }
         }
 
         return Result.success(buildReviewLibrary(words))
@@ -93,5 +127,16 @@ class ReviewRepositoryImpl(
 
         api.setBookmark(wordId, isNowBookmarked)
         return Result.success(isNowBookmarked)
+    }
+
+    /**
+     * `learning/words` reports the mastery state as text. Accept the names the
+     * domain already knows (case-insensitively) and otherwise keep the domain
+     * default: an unrecognised spelling must not be turned into a new claim.
+     */
+    private fun String?.toMasteryStatus(): WordMasteryStatus {
+        return WordMasteryStatus.entries
+            .firstOrNull { status -> status.name.equals(this?.trim(), ignoreCase = true) }
+            ?: WordMasteryStatus.CHALLENGING
     }
 }

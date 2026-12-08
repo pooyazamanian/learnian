@@ -17,6 +17,12 @@ data class SettingsState(
     override val supportsCache: Boolean = true,
     override val isRefreshing: Boolean = false,
     val infoMessage: String? = null,
+    /** Display name from the server profile; empty until it loads. */
+    val displayName: String = "",
+    /** CEFR label from the server profile, e.g. `B1`; empty until it loads. */
+    val levelLabel: String = "",
+    /** Avatar URL from the server profile; null falls back to the bundled art. */
+    val avatarUrl: String? = null,
 ) : LoadableUiState<UserSettings> {
     val userSettings: UserSettings
         get() = safeData ?: UserSettings()
@@ -24,6 +30,7 @@ data class SettingsState(
 
 sealed interface SettingsIntent : UiIntent {
     data object Refresh : SettingsIntent
+    data object LoadProfile : SettingsIntent
     data class SetThemeMode(val themeMode: ThemeMode) : SettingsIntent
     data class SetLanguage(val language: AppLanguage) : SettingsIntent
     data class SetFont(val font: AppFont) : SettingsIntent

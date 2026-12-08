@@ -28,6 +28,12 @@ class AuthViewModel(
 
     private var countdownJob: Job? = null
 
+    // One verify at a time: typing the last digit auto-submits, and a fast tap
+    // on the button can race that auto-submit. The OTP is single-use, so the
+    // duplicate would come back `401 code_invalid` and invalidate the session
+    // the first request just created.
+    private var verifyJob: Job? = null
+
     override fun onIntent(intent: AuthIntent) {
         when (intent) {
             is AuthIntent.UpdatePhoneNumber -> {
@@ -53,13 +59,12 @@ class AuthViewModel(
             is AuthIntent.UpdateEmail -> updateState { copy(email = intent.email, errorText = null, errorMessage = null) }
             is AuthIntent.SwitchToEmail -> updateState { copy(currentStep = AuthStep.EmailInput, errorText = null, errorMessage = null) }
             is AuthIntent.SwitchToPhone -> updateState { copy(currentStep = AuthStep.PhoneInput, errorText = null, errorMessage = null) }
-            is AuthIntent.SignInWithGoogle -> {
-                sendEffect(AuthEffect.ShowToast(UiText.Resource(Res.string.auth_sso_google), ClayToastType.Info))
-            }
+            is AuthIntent.SignInWithGoogle -> startSso()
         }
     }
 
     private fun submitPhoneNumber() {
+        if (currentState.isLoading) return
         viewModelScope.launch {
             updateState { copy(isLoading = true, errorText = null, errorMessage = null) }
             when (val result = sendOtpUseCase(currentState.phoneNumber)) {
@@ -84,7 +89,8 @@ class AuthViewModel(
     }
 
     private fun submitOtpCode() {
-        viewModelScope.launch {
+        if (currentState.isLoading || verifyJob?.isActive == true) return
+        verifyJob = viewModelScope.launch {
             updateState { copy(isLoading = true, errorText = null, errorMessage = null) }
             val params = VerifyOtpParams(
                 phoneNumber = currentState.phoneNumber,
@@ -114,6 +120,7 @@ class AuthViewModel(
 
     private fun resendOtp() {
         if (!currentState.canResendOtp) return
+        if (currentState.isLoading) return
         viewModelScope.launch {
             updateState { copy(isLoading = true, errorText = null, errorMessage = null) }
             when (val result = sendOtpUseCase(currentState.phoneNumber)) {
@@ -141,6 +148,12 @@ class AuthViewModel(
                 delay(1000)
             }
         }
+    }
+
+    // Single sign-on is wired in data/domain, but the UI has no browser surface
+    // yet, so the button keeps explaining that instead of starting a dead flow.
+    private fun startSso() {
+        sendEffect(AuthEffect.ShowToast(UiText.Resource(Res.string.auth_sso_google), ClayToastType.Info))
     }
 
     override fun onCleared() {

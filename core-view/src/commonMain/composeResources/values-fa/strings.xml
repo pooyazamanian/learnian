@@ -55,9 +55,11 @@
     <string name="settings_saved_success">تنظیمات با موفقیت ذخیره شد</string>
 
     <!-- Profile Header Card -->
-    <string name="profile_user_name_default">پوریا رضایی</string>
     <string name="profile_pro_badge">عضویت ویژه طلایی (Lurnian Pro) ✨</string>
     <string name="profile_vocab_level">سطح واژگان: C1 Advanced • لول ۲۸</string>
+    <string name="profile_user_name_guest">کاربر لرنیان</string>
+    <string name="profile_vocab_level_format">سطح واژگان: %1$s</string>
+    <string name="profile_load_error">دریافت پروفایل ناموفق بود</string>
     <string name="profile_progress_to_level">پیشرفت تا لول %1$s</string>
     <string name="profile_xp_format">XP %1$s / %2$s</string>
     <string name="profile_edit_avatar_desc">ویرایش تصویر پروفایل</string>
@@ -108,6 +110,7 @@
 
     <!-- Home Dashboard & Cards -->
     <string name="home_greeting_format">سلام %1$s! 👋</string>
+    <string name="home_greeting_guest">دوست عزیز</string>
     <string name="home_user_level_default">سطح B1 • Intermediate</string>
     <string name="home_streak_continuous">استریک پیوسته</string>
     <string name="home_owl_title">جغد دانا لرنیان</string>
@@ -148,6 +151,9 @@
     <string name="auth_error_phone_invalid_length">شماره موبایل باید ۱۱ رقم باشد</string>
     <string name="auth_error_invalid_phone">شماره موبایل نامعتبر است</string>
     <string name="auth_error_invalid_otp">کد تایید باید ۵ رقم باشد</string>
+    <string name="auth_error_otp_send_failed">ارسال کد تایید ناموفق بود. اتصال را بررسی و دوباره تلاش کنید</string>
+    <string name="auth_error_otp_rejected">کد تایید نامعتبر یا منقضی شده است. کد جدید بگیرید</string>
+    <string name="auth_error_verify_failed">تایید کد ناموفق بود. اتصال را بررسی و دوباره تلاش کنید</string>
     <string name="auth_success_welcome">به لرنیان خوش آمدید!</string>
     <string name="auth_session_expired">نشست شما منقضی شد. لطفاً دوباره وارد شوید.</string>
     <string name="auth_password_title">رمز عبور</string>

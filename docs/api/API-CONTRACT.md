@@ -4,7 +4,7 @@
 > `features/review/.../data/dto/WordDetailDto.kt`، `features/quiz/.../data/dto/QuizSessionDto.kt`،
 > `features/stats/.../data/dto/StatsDashboardDto.kt`، `features/learning/.../data/dto/LearningDtos.kt`،
 > `features/home/.../data/dto/HomeDashboardDto.kt`، `features/splash/.../data/dto/SplashConfigDto.kt` و
-> `core-network/.../auth/DefaultTokenRefresher.kt` (قرارداد refresh). با هر تغییر در DTOها این سند باید هم‌زمان تغییر کند.
+> `features/auth/.../session/SessionRefresher.kt` (قرارداد refresh). با هر تغییر در DTOها این سند باید هم‌زمان تغییر کند.
 
 ---
 
@@ -31,7 +31,7 @@
 2. **بدنه‌ی خالی برای endpointهای نوشتن مجاز است:** کلاینت برای همه‌ی عملیات نوشتن (`postUnit`/`putUnit`/`deleteUnit`) هر status در بازه‌ی 2xx — چه `200` با بدنه‌ی JSON چه `204 No Content` — را موفق می‌داند و بدنه را اصلاً نمی‌خواند (`KtorClientWrapper`). ذخیره‌ی Learning وقتی موفق است که پاسخ 2xx باشد؛ دیگر به‌خاطر `{ "success": true }` نبودن «ذخیره نشد» نشان داده نمی‌شود.
 3. **قرارداد پیشنهادی خطا:** `{ "message": "پیام قابل نمایش", "code": "VALIDATION_ERROR" }` با status مناسب (`400`, `401`, `404`, `409`, `429`). کلاینت فعلاً متن `message` را نمایش نمی‌دهد، اما برای دیباگ و نسخه‌های بعدی لازم است.
 4. **احراز هویت و ۴۰۱:** روی پاسخ `401`، کلاینت یک‌بار `POST auth/refresh` را صدا می‌زند، توکن را جایگزین می‌کند و همان درخواست را تکرار می‌کند. اگر refresh شکست بخورد، توکن پاک می‌شود و رویداد `SessionExpired` منتشر می‌شود؛ `App()` با `SessionExpiryEffect` آن را می‌گیرد، استک را به قیف ورود ریست می‌کند و پیام «نشست شما منقضی شد» را نشان می‌دهد. پس از سمت سرور فقط لازم است `401` درست برگردانده شود.
-5. **نام‌گذاری: همه‌چیز snake_case است** — از جمله `auth/refresh` (`access_token`، `refresh_token`، `token_type`، `expires_in`). DTOها در کلاینت با `@SerialName` snake_case هستند (`DefaultTokenRefresher` در `core-network`)، پس سرور برای هیچ endpointی camelCase نگیرد.
+5. **نام‌گذاری: همه‌چیز snake_case است** — از جمله `auth/refresh` (`access_token`، `refresh_token`، `token_type`، `expires_in`). DTOها در کلاینت با `@SerialName` snake_case هستند (`RefreshTokenDto` در `features/auth/.../dto/AuthDto.kt`)، پس سرور برای هیچ endpointی camelCase نگیرد.
 6. **شناسه‌ها opaque هستند:** نمونه‌ها `word_abandon_1`، `pkg_504_essential`، `pkg_ielts_gold`. هر رشته‌ای که در URL امن باشد قبول است؛ فقط ثابت بماند.
 
 ### ۱.۲ استثناهای «اجباری»
@@ -61,7 +61,7 @@
 | ۷ | `GET` | `learning/catalog` | بله | 🟡 | `LearningRemoteApi` → هاب آموزش و جزئیات بسته |
 | ۸ | `PUT` | `learning/packages/{packageId}/plan` | بله | 🟡 | `LearningRemoteApi` → ذخیره‌ی تنظیمات مطالعه |
 | ۹ | `DELETE` | `learning/packages/{packageId}/plan` | بله | 🟡 | `LearningRemoteApi` → بازگشت به پلن پیشنهادی Learnian |
-| ۱۰ | `POST` | `auth/refresh` | خیر | ✅ | `DefaultTokenRefresher` → تازه‌سازی توکن |
+| ۱۰ | `POST` | `auth/refresh` | خیر | ✅ | `SessionRefresher` → تازه‌سازی توکن |
 
 ⚠️ شماره‌های ۷ تا ۹ کد کامل دارند (`LearningRemoteApi`) اما `LearningModule.kt` فعلاً `DemoLearningApi` را bind می‌کند؛ با یک خط تغییر فعال می‌شوند.
 
@@ -465,7 +465,7 @@
 | پاسخ موفق | `200` + `{ "access_token": "...", "refresh_token": "...", "token_type": "Bearer", "expires_in": 3600 }` |
 | پاسخ ناموفق | هر status غیر 2xx یا بدنه‌ی نامعتبر → توکن پاک می‌شود و کاربر به صفحه‌ی ورود می‌رود |
 
-همه‌ی فیلدها snake_case هستند، مثل بقیه‌ی قرارداد (DTOها در `DefaultTokenRefresher` با `@SerialName` پیاده شده‌اند)؛ سرور باید دقیقاً همین نام‌ها را بفرستد.
+همه‌ی فیلدها snake_case هستند، مثل بقیه‌ی قرارداد (DTOها در `features/auth/.../dto/AuthDto.kt` با `@SerialName` پیاده شده‌اند)؛ سرور باید دقیقاً همین نام‌ها را بفرستد.
 
 رفتار کلاینت: روی `401` هر endpoint دیگر، یک‌بار refresh صدا زده می‌شود؛ اگر موفق باشد همان درخواست تکرار می‌شود و اگر ناموفق باشد توکن پاک و رویداد `SessionExpired` منتشر می‌شود؛ `SessionExpiryEffect` در `App.kt` شنونده‌ی آن است و کاربر را به صفحه‌ی ورود برمی‌گرداند. `refresh_token` چرخشی (rotation) پشتیبانی می‌شود: اگر مقدار جدید بفرستید، ذخیره می‌شود؛ اگر `null` بفرستید، همان قبلی می‌ماند.
 
@@ -685,7 +685,7 @@
 | Learning endpoints | `features/learning/src/commonMain/kotlin/com/learnian/learning/data/remote/LearningRemoteApi.kt` |
 | Home | `features/home/src/commonMain/kotlin/com/learnian/home/data/dto/HomeDashboardDto.kt` |
 | Splash | `features/splash/src/commonMain/kotlin/com/learnian/splash/data/dto/SplashConfigDto.kt` |
-| Auth refresh | `core-network/src/commonMain/kotlin/com/learnian/core/network/auth/DefaultTokenRefresher.kt` |
+| Auth refresh | `features/auth/src/commonMain/kotlin/com/learnian/auth/session/SessionRefresher.kt` |
 | Base URL و محیط | `core-network/src/commonMain/kotlin/com/learnian/core/network/config/AppConfig.kt` |
 | هدرها و نرمال‌سازی خطا | `core-network/src/commonMain/kotlin/com/learnian/core/network/util/KtorClientWrapper.kt` |
 ---

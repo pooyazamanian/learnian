@@ -148,6 +148,9 @@
     <string name="auth_error_phone_invalid_length">Mobile number must be 11 digits</string>
     <string name="auth_error_invalid_phone">Invalid phone number</string>
     <string name="auth_error_invalid_otp">Verification code must be 5 digits</string>
+    <string name="auth_error_otp_send_failed">Could not send the verification code. Check your connection and try again</string>
+    <string name="auth_error_otp_rejected">Code is invalid or expired. Request a new one</string>
+    <string name="auth_error_verify_failed">Could not verify the code. Check your connection and try again</string>
     <string name="auth_success_welcome">Welcome to Learnian!</string>
     <string name="auth_session_expired">Your session has expired. Please sign in again.</string>
     <string name="auth_password_title">Password</string>

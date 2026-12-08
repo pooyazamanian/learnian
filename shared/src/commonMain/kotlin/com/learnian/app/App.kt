@@ -29,6 +29,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import com.learnian.app.di.initKoin
 import com.learnian.app.viewmodel.AppThemeViewModel
+import com.learnian.auth.domain.repository.AuthRepository
+import com.learnian.auth.domain.usecase.RestoreSessionUseCase
 import com.learnian.auth.presentation.ui.AuthScreen
 import com.learnian.core.ui.navigation.AnimatedNavHost
 import com.learnian.core.ui.navigation.AppRoute
@@ -119,12 +121,21 @@ fun App() {
                             SplashScreen(
                                 onSplashFinished = {
                                     appScope.launch {
-                                        val checkIntroUseCase: CheckIntroCompletedUseCase = KoinPlatform.getKoin().get()
+                                        val koin = KoinPlatform.getKoin()
+                                        val checkIntroUseCase: CheckIntroCompletedUseCase = koin.get()
                                         val isCompleted = checkIntroUseCase()
                                         if (!isCompleted) {
                                             navigator.toIntro()
                                         } else {
-                                            navigator.toAuth()
+                                            // A token the backend still accepts skips the login funnel;
+                                            // an absent or unusable token sends the user to sign in.
+                                            val restoreSessionUseCase: RestoreSessionUseCase = koin.get()
+                                            val session = restoreSessionUseCase()
+                                            if (session != null) {
+                                                navigator.toMainApp()
+                                            } else {
+                                                navigator.toAuth()
+                                            }
                                         }
                                     }
                                 },
@@ -210,6 +221,14 @@ fun App() {
                                     isForeground = currentRoute.isMainApp,
                                     onNavigateToRoute = { destination ->
                                         navigator.navigateTo(destination)
+                                    },
+                                    onLogout = {
+                                        appScope.launch {
+                                            val authRepository: AuthRepository =
+                                                KoinPlatform.getKoin().get()
+                                            runCatching { authRepository.logout() }
+                                            navigator.toAuthRoot()
+                                        }
                                     },
                                 )
                             }

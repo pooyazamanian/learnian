@@ -10,6 +10,7 @@ import io.ktor.client.request.post
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
@@ -28,7 +29,7 @@ class KtorClientWrapper(val client: HttpClient) {
             params.forEach { (key, value) ->
                 value?.let { parameter(key, it) }
             }
-        }.body()
+        }.answeredBody()
     }
 
     suspend inline fun <reified T> post(
@@ -46,7 +47,7 @@ class KtorClientWrapper(val client: HttpClient) {
                 value?.let { parameter(key, it) }
             }
             body?.let { setBody(it) }
-        }.body()
+        }.answeredBody()
     }
 
     suspend inline fun <reified T> put(
@@ -64,7 +65,7 @@ class KtorClientWrapper(val client: HttpClient) {
                 value?.let { parameter(key, it) }
             }
             body?.let { setBody(it) }
-        }.body()
+        }.answeredBody()
     }
 
     suspend inline fun <reified T> delete(
@@ -79,7 +80,7 @@ class KtorClientWrapper(val client: HttpClient) {
             params.forEach { (key, value) ->
                 value?.let { parameter(key, it) }
             }
-        }.body()
+        }.answeredBody()
     }
 
     /**
@@ -106,7 +107,7 @@ class KtorClientWrapper(val client: HttpClient) {
             }
             body?.let { setBody(it) }
         }
-        response.require2xx("POST $urlString")
+        response.require2xx()
         Unit
     }
 
@@ -126,7 +127,7 @@ class KtorClientWrapper(val client: HttpClient) {
             }
             body?.let { setBody(it) }
         }
-        response.require2xx("PUT $urlString")
+        response.require2xx()
         Unit
     }
 
@@ -143,13 +144,24 @@ class KtorClientWrapper(val client: HttpClient) {
                 value?.let { parameter(key, it) }
             }
         }
-        response.require2xx("DELETE $urlString")
+        response.require2xx()
         Unit
     }
 
-    private fun HttpResponse.require2xx(request: String) {
+    /**
+     * Reads the body only after the status is known to be `2xx`, so a rejected
+     * call reports [ApiHttpException] (status and body) instead of a parse error.
+     */
+    @PublishedApi
+    internal suspend inline fun <reified T> HttpResponse.answeredBody(): T {
+        require2xx()
+        return body()
+    }
+
+    @PublishedApi
+    internal suspend fun HttpResponse.require2xx() {
         if (!status.isSuccess()) {
-            throw IllegalStateException("Request failed ($request): HTTP ${status.value}")
+            throw ApiHttpException(statusCode = status.value, responseBody = bodyAsText())
         }
     }
 

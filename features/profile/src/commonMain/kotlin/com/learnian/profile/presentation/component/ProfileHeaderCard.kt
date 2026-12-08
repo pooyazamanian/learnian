@@ -43,7 +43,7 @@ import com.learnian.core.view.resources.ic_ribbon_medal
 import com.learnian.core.view.resources.profile_edit_avatar_desc
 import com.learnian.core.view.resources.profile_pro_badge
 import com.learnian.core.view.resources.profile_progress_to_level
-import com.learnian.core.view.resources.profile_user_name_default
+import com.learnian.core.view.resources.profile_user_name_guest
 import com.learnian.core.view.resources.profile_vocab_level
 import com.learnian.core.view.resources.profile_xp_format
 import org.jetbrains.compose.resources.stringResource
@@ -62,7 +62,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun ProfileHeaderCard(
     modifier: Modifier = Modifier,
-    userName: String = stringResource(Res.string.profile_user_name_default),
+    userName: String = stringResource(Res.string.profile_user_name_guest),
     userAvatarUrl: String? = null,
     nextLevel: Int = 29,
     currentXp: Int = 740,
