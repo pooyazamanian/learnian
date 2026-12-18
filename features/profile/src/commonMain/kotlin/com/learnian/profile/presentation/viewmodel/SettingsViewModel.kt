@@ -5,7 +5,13 @@ import com.learnian.base.BaseViewModel
 import com.learnian.base.UiText
 import com.learnian.core.datastore.repository.UserSettingsRepository
 import com.learnian.core.view.resources.Res
+import com.learnian.core.view.resources.profile_edit_error
+import com.learnian.core.view.resources.profile_edit_saved
 import com.learnian.core.view.resources.profile_load_error
+import com.learnian.core.view.resources.profile_promo_applied
+import com.learnian.core.view.resources.profile_promo_error
+import com.learnian.core.view.resources.profile_sync_done
+import com.learnian.profile.domain.model.ProfilePatch
 import com.learnian.profile.domain.repository.ProfileRepository
 import com.learnian.profile.presentation.mvi.SettingsEffect
 import com.learnian.profile.presentation.mvi.SettingsIntent
@@ -13,12 +19,14 @@ import com.learnian.profile.presentation.mvi.SettingsState
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
 
 class SettingsViewModel(
     private val userSettingsRepository: UserSettingsRepository,
     private val profileRepository: ProfileRepository,
 ) : BaseViewModel<SettingsState, SettingsIntent, SettingsEffect>(
-    initialState = SettingsState()
+    initialState = SettingsState(),
 ) {
 
     init {
@@ -29,88 +37,204 @@ class SettingsViewModel(
     private fun observeSettings() {
         userSettingsRepository.userSettingsFlow
             .onEach { settings ->
-                updateState { copy(data = settings, cachedData = settings, isLoading = false, isRefreshing = false) }
+                updateState {
+                    copy(
+                        data = settings,
+                        cachedData = settings,
+                        isLoading = false,
+                    )
+                }
             }
             .launchIn(viewModelScope)
     }
 
     override fun onIntent(intent: SettingsIntent) {
         when (intent) {
-            is SettingsIntent.Refresh -> {
-                // Settings are reactive from DataStore
-                updateState { copy(isRefreshing = false) }
-                dispatch(SettingsIntent.LoadProfile)
+            SettingsIntent.Refresh -> loadProfile(isRefresh = true, notifyOnSync = false)
+            SettingsIntent.LoadProfile -> loadProfile(isRefresh = false, notifyOnSync = false)
+            SettingsIntent.SyncNow -> loadProfile(isRefresh = false, notifyOnSync = true)
+
+            SettingsIntent.OpenEditProfile -> updateState { copy(showEditProfileDialog = true) }
+            SettingsIntent.DismissEditProfile -> updateState { copy(showEditProfileDialog = false) }
+            is SettingsIntent.SaveProfile -> saveProfile(intent.patch)
+
+            SettingsIntent.OpenPromoDialog -> {
+                updateState { copy(showPromoDialog = true) }
+                loadReferral()
             }
-            is SettingsIntent.LoadProfile -> {
-                launchWithHandler {
-                    profileRepository.getProfile()
-                        // The flow closes on its own once the repository has
-                        // nothing newer to send; only a first load can fail.
-                        .catch {
-                            val message = UiText.Resource(Res.string.profile_load_error).asStringAsync()
-                            sendEffect(SettingsEffect.ShowToast(message))
-                        }
-                        .collect { profile ->
-                            updateState {
-                                copy(
-                                    displayName = profile.displayName ?: profile.username.orEmpty(),
-                                    levelLabel = profile.cefrLevel?.uppercase().orEmpty(),
-                                    avatarUrl = profile.avatarUrl,
-                                )
-                            }
-                        }
+
+            SettingsIntent.DismissPromoDialog -> updateState { copy(showPromoDialog = false) }
+            is SettingsIntent.RedeemDiscount -> submitPromo(isDiscount = true, code = intent.code)
+            is SettingsIntent.ApplyReferral -> submitPromo(isDiscount = false, code = intent.code)
+
+            SettingsIntent.CycleDailyReminderTime -> cycleReminderTime()
+
+            is SettingsIntent.SetThemeMode -> launchWithHandler {
+                userSettingsRepository.setThemeMode(intent.themeMode)
+            }
+
+            is SettingsIntent.SetLanguage -> launchWithHandler {
+                userSettingsRepository.setLanguage(intent.language)
+            }
+
+            is SettingsIntent.SetFont -> launchWithHandler {
+                userSettingsRepository.setFont(intent.font)
+            }
+
+            is SettingsIntent.SetFontSizeScale -> launchWithHandler {
+                userSettingsRepository.setFontSizeScale(intent.scale)
+            }
+
+            is SettingsIntent.SetCustomThemeId -> launchWithHandler {
+                userSettingsRepository.setCustomThemeId(intent.customThemeId)
+            }
+
+            is SettingsIntent.SetDailyWordGoal -> launchWithHandler {
+                userSettingsRepository.setDailyWordGoal(intent.goal)
+            }
+
+            is SettingsIntent.SetAutoFsrsEnabled -> launchWithHandler {
+                userSettingsRepository.setAutoFsrsEnabled(intent.enabled)
+            }
+
+            is SettingsIntent.SetAudioAccent -> launchWithHandler {
+                userSettingsRepository.setAudioAccent(intent.accent)
+            }
+
+            is SettingsIntent.SetDailyReminderTime -> launchWithHandler {
+                userSettingsRepository.setDailyReminderTime(intent.time)
+            }
+
+            is SettingsIntent.SetDailyReminderEnabled -> launchWithHandler {
+                userSettingsRepository.setDailyReminderEnabled(intent.enabled)
+            }
+        }
+    }
+
+    private fun loadProfile(isRefresh: Boolean, notifyOnSync: Boolean) {
+        updateState {
+            copy(
+                isRefreshing = isRefresh,
+                isSyncing = true,
+            )
+        }
+
+        launchWithHandler(
+            onError = {
+                updateState { copy(isRefreshing = false, isSyncing = false) }
+                showToast(Res.string.profile_load_error)
+            },
+        ) {
+            var failed = false
+            profileRepository.getProfile()
+                .catch {
+                    failed = true
+                    updateState { copy(isRefreshing = false, isSyncing = false) }
+                    showToast(Res.string.profile_load_error)
                 }
-            }
-            is SettingsIntent.SetThemeMode -> {
-                launchWithHandler {
-                    userSettingsRepository.setThemeMode(intent.themeMode)
+                .collect { profile ->
+                    updateState { copy(profile = profile) }
                 }
-            }
-            is SettingsIntent.SetLanguage -> {
-                launchWithHandler {
-                    userSettingsRepository.setLanguage(intent.language)
-                }
-            }
-            is SettingsIntent.SetFont -> {
-                launchWithHandler {
-                    userSettingsRepository.setFont(intent.font)
-                }
-            }
-            is SettingsIntent.SetFontSizeScale -> {
-                launchWithHandler {
-                    userSettingsRepository.setFontSizeScale(intent.scale)
-                }
-            }
-            is SettingsIntent.SetCustomThemeId -> {
-                launchWithHandler {
-                    userSettingsRepository.setCustomThemeId(intent.customThemeId)
-                }
-            }
-            is SettingsIntent.SetDailyWordGoal -> {
-                launchWithHandler {
-                    userSettingsRepository.setDailyWordGoal(intent.goal)
-                }
-            }
-            is SettingsIntent.SetAutoFsrsEnabled -> {
-                launchWithHandler {
-                    userSettingsRepository.setAutoFsrsEnabled(intent.enabled)
-                }
-            }
-            is SettingsIntent.SetAudioAccent -> {
-                launchWithHandler {
-                    userSettingsRepository.setAudioAccent(intent.accent)
-                }
-            }
-            is SettingsIntent.SetDailyReminderTime -> {
-                launchWithHandler {
-                    userSettingsRepository.setDailyReminderTime(intent.time)
-                }
-            }
-            is SettingsIntent.SetDailyReminderEnabled -> {
-                launchWithHandler {
-                    userSettingsRepository.setDailyReminderEnabled(intent.enabled)
+
+            if (!failed) {
+                updateState { copy(isRefreshing = false, isSyncing = false, isSynced = true) }
+                if (notifyOnSync) {
+                    showToast(Res.string.profile_sync_done)
                 }
             }
         }
+    }
+
+    private fun saveProfile(patch: ProfilePatch) {
+        updateState { copy(isSavingProfile = true) }
+        launchWithHandler(
+            onError = {
+                updateState { copy(isSavingProfile = false) }
+                showToast(Res.string.profile_edit_error)
+            },
+        ) {
+            profileRepository.updateProfile(patch).fold(
+                onSuccess = { updated ->
+                    updateState {
+                        copy(
+                            profile = updated,
+                            isSavingProfile = false,
+                            showEditProfileDialog = false,
+                            isSynced = true,
+                        )
+                    }
+                    showToast(Res.string.profile_edit_saved)
+                },
+                onFailure = {
+                    updateState { copy(isSavingProfile = false) }
+                    showToast(Res.string.profile_edit_error)
+                },
+            )
+        }
+    }
+
+    private fun loadReferral() {
+        launchWithHandler {
+            profileRepository.getReferral().onSuccess { info ->
+                updateState { copy(referral = info) }
+            }
+        }
+    }
+
+    private fun submitPromo(isDiscount: Boolean, code: String) {
+        val trimmed = code.trim()
+        if (trimmed.isEmpty()) return
+
+        updateState { copy(isSubmittingPromo = true) }
+        launchWithHandler(
+            onError = {
+                updateState { copy(isSubmittingPromo = false) }
+                showToast(Res.string.profile_promo_error)
+            },
+        ) {
+            val result = if (isDiscount) {
+                profileRepository.redeemDiscount(trimmed)
+            } else {
+                profileRepository.applyReferral(trimmed)
+            }
+
+            result.fold(
+                onSuccess = {
+                    updateState {
+                        copy(
+                            isSubmittingPromo = false,
+                            showPromoDialog = false,
+                        )
+                    }
+                    showToast(Res.string.profile_promo_applied)
+                    // Refresh profile so the updated plan / expiry shows immediately.
+                    loadProfile(isRefresh = false, notifyOnSync = false)
+                },
+                onFailure = {
+                    updateState { copy(isSubmittingPromo = false) }
+                    showToast(Res.string.profile_promo_error)
+                },
+            )
+        }
+    }
+
+    private fun showToast(res: StringResource) {
+        viewModelScope.launch {
+            val message = UiText.Resource(res).asStringAsync()
+            sendEffect(SettingsEffect.ShowToast(message))
+        }
+    }
+
+    private fun cycleReminderTime() {
+        val current = currentState.userSettings.dailyReminderTime
+        val index = REMINDER_SLOTS.indexOf(current)
+        val next = REMINDER_SLOTS[(index + 1) % REMINDER_SLOTS.size]
+        launchWithHandler {
+            userSettingsRepository.setDailyReminderTime(next)
+        }
+    }
+
+    private companion object {
+        val REMINDER_SLOTS = listOf("09:00", "14:00", "18:00", "20:00", "21:30", "22:30")
     }
 }

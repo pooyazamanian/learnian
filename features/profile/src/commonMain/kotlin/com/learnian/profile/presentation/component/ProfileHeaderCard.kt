@@ -4,10 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -18,10 +15,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.learnian.core.ui.component.button.ClayIconButton
@@ -31,7 +26,6 @@ import com.learnian.core.ui.component.chip.ClayChipStyle
 import com.learnian.core.ui.component.chip.ClayStatusChip
 import com.learnian.core.ui.component.icon.BaseIcon
 import com.learnian.core.ui.component.image.BaseImage
-import com.learnian.core.ui.component.progress.ClayProgressBar
 import com.learnian.core.ui.modifiers.clayRestingFloat
 import com.learnian.core.ui.theme.AppCorners
 import com.learnian.core.ui.theme.AppTypography
@@ -41,44 +35,42 @@ import com.learnian.core.view.resources.ic_avatar_default
 import com.learnian.core.view.resources.ic_edit_pen
 import com.learnian.core.view.resources.ic_ribbon_medal
 import com.learnian.core.view.resources.profile_edit_avatar_desc
-import com.learnian.core.view.resources.profile_pro_badge
-import com.learnian.core.view.resources.profile_progress_to_level
+import com.learnian.core.view.resources.profile_level_unset
+import com.learnian.core.view.resources.profile_plan_active_format
+import com.learnian.core.view.resources.profile_plan_free
 import com.learnian.core.view.resources.profile_user_name_guest
-import com.learnian.core.view.resources.profile_vocab_level
-import com.learnian.core.view.resources.profile_xp_format
+import com.learnian.profile.domain.model.UserPlan
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Claymorphic Profile Header Card.
+ * Claymorphic Profile Header Card driven purely by real `GET users/me` data.
  *
- * Implements the user's gamified profile overview including:
- * - Floating circular avatar with server URL support and 3D vector fallback
- * - Overlay clay edit pen button
- * - User name and membership status chip
- * - Vocabulary level ribbon badge
- * - Level progress information with XP indicators
- * - Sunken clay progress bar
+ * Displays:
+ * - Floating circular avatar + edit button opening profile editor (`PATCH profile/me`)
+ * - Display name, optional `@username` / phone subtitle, and optional bio
+ * - Real active plan badge (`Free` vs `Plus`)
+ * - Real CEFR level badge (or "Level not set" when null)
  */
 @Composable
 fun ProfileHeaderCard(
+    userName: String?,
+    userAvatarUrl: String?,
+    username: String?,
+    phoneNumber: String?,
+    bio: String?,
+    plan: UserPlan?,
+    levelLabel: String?,
+    onEditProfileClick: () -> Unit,
     modifier: Modifier = Modifier,
-    userName: String = stringResource(Res.string.profile_user_name_guest),
-    userAvatarUrl: String? = null,
-    nextLevel: Int = 29,
-    currentXp: Int = 740,
-    maxXp: Int = 1000,
-    isPro: Boolean = true,
-    vocabLevelText: String = stringResource(Res.string.profile_vocab_level),
-    onEditAvatarClick: () -> Unit = {},
 ) {
-    val progress = (currentXp.toFloat() / maxXp.toFloat()).coerceIn(0f, 1f)
+    val resolvedName = userName?.takeIf { it.isNotBlank() }
+        ?: stringResource(Res.string.profile_user_name_guest)
 
-    // Mint palette for Pro membership
-    val proBg = ClayTheme.colors.secondaryContainer
-    val proBorder = ClayTheme.colors.secondary.copy(alpha = 0.3f)
-    val proText = ClayTheme.colors.secondary
+    val subtitle = buildList {
+        username?.takeIf { it.isNotBlank() }?.let { add("@$it") }
+        phoneNumber?.takeIf { it.isNotBlank() && it != resolvedName }?.let { add(it) }
+    }.joinToString(" • ")
 
-    // Lavender palette for Vocab badge
     val vocabBg = ClayTheme.colors.primaryContainer
     val vocabBorder = ClayTheme.colors.primary.copy(alpha = 0.3f)
     val vocabText = ClayTheme.colors.primary
@@ -92,14 +84,13 @@ fun ProfileHeaderCard(
                 .fillMaxWidth()
                 .padding(vertical = 8.dp, horizontal = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             // 1. Avatar with overlay Edit Button
             Box(
                 modifier = Modifier.size(108.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                // Circular clay ambient container
                 Box(
                     modifier = Modifier
                         .size(100.dp)
@@ -113,7 +104,7 @@ fun ProfileHeaderCard(
                     BaseImage(
                         url = userAvatarUrl,
                         fallbackResource = Res.drawable.ic_avatar_default,
-                        contentDescription = userName,
+                        contentDescription = resolvedName,
                         modifier = Modifier
                             .size(92.dp)
                             .clip(CircleShape),
@@ -121,9 +112,8 @@ fun ProfileHeaderCard(
                     )
                 }
 
-                // Claymorphic edit pencil button badge at bottom corner
                 ClayIconButton(
-                    onClick = onEditAvatarClick,
+                    onClick = onEditProfileClick,
                     size = 34.dp,
                     cornerRadius = AppCorners.Pill,
                     backgroundColor = ClayTheme.colors.primary,
@@ -138,45 +128,80 @@ fun ProfileHeaderCard(
                 }
             }
 
-            // 2. User Name
-            Text(
-                text = userName,
-                style = AppTypography.titleLarge.copy(
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 22.sp,
-                ),
-                color = ClayTheme.colors.textPrimary,
-                textAlign = TextAlign.Center,
-            )
+            // 2. Display Name + optional @username / phone + bio
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text = resolvedName,
+                    style = AppTypography.titleLarge.copy(
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 22.sp,
+                    ),
+                    color = ClayTheme.colors.textPrimary,
+                    textAlign = TextAlign.Center,
+                )
 
-            // 3. Pro Membership Embossed 3D Badge
-            if (isPro) {
+                if (subtitle.isNotEmpty()) {
+                    Text(
+                        text = subtitle,
+                        style = AppTypography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                        color = ClayTheme.colors.textSecondary,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+
+                if (!bio.isNullOrBlank()) {
+                    Text(
+                        text = bio,
+                        style = AppTypography.bodySmall,
+                        color = ClayTheme.colors.textSecondary,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 12.dp),
+                    )
+                }
+            }
+
+            // 3. Real Plan Badge (only shown once server plan is loaded)
+            if (plan != null) {
+                val isPaid = plan.isPaid
+                val planText = if (isPaid) {
+                    stringResource(Res.string.profile_plan_active_format, plan.name)
+                } else {
+                    stringResource(Res.string.profile_plan_free)
+                }
                 ClayStatusChip(
-                    text = stringResource(Res.string.profile_pro_badge),
+                    text = planText,
                     style = ClayChipStyle.Embossed,
-                    textColor = proText,
-                    backgroundColor = proBg,
-                    borderColor = proBorder,
+                    textColor = if (isPaid) ClayTheme.colors.secondary else ClayTheme.colors.textSecondary,
+                    backgroundColor = if (isPaid) ClayTheme.colors.secondaryContainer else ClayTheme.colors.surfaceSunken,
+                    borderColor = if (isPaid) {
+                        ClayTheme.colors.secondary.copy(alpha = 0.3f)
+                    } else {
+                        ClayTheme.colors.textSecondary.copy(alpha = 0.25f)
+                    },
                     borderWidth = 1.dp,
                     shadowColor = ClayTheme.colors.shadowOuter,
                     textStyle = AppTypography.bodyMedium.copy(
                         fontWeight = FontWeight.ExtraBold,
-                        fontSize = 14.sp,
+                        fontSize = 13.sp,
                     ),
-                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
+                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 7.dp),
                 )
             }
 
-            // 4. Vocabulary Level Ribbon Embossed 3D Badge
+            // 4. Real CEFR Level Ribbon Badge
             ClayStatusChip(
-                text = vocabLevelText,
+                text = levelLabel?.takeIf { it.isNotBlank() }
+                    ?: stringResource(Res.string.profile_level_unset),
                 style = ClayChipStyle.Embossed,
                 icon = {
                     BaseIcon(
                         resource = Res.drawable.ic_ribbon_medal,
                         contentDescription = null,
                         tint = vocabText,
-                        modifier = Modifier.size(19.dp),
+                        modifier = Modifier.size(18.dp),
                     )
                 },
                 iconPosition = ChipIconPosition.End,
@@ -187,93 +212,10 @@ fun ProfileHeaderCard(
                 shadowColor = ClayTheme.colors.shadowOuter,
                 textStyle = AppTypography.bodyMedium.copy(
                     fontWeight = FontWeight.ExtraBold,
-                    fontSize = 14.sp,
+                    fontSize = 13.sp,
                 ),
-                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
-            )
-
-            Spacer(modifier = Modifier.height(2.dp))
-
-            // 5. Level Progress Text Row
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-                val currentXpFormatted = formatXpNumber(currentXp, isRtl)
-                val maxXpFormatted = formatXpNumber(maxXp, isRtl)
-                val nextLevelFormatted = if (isRtl) formatLocalizedDigits(nextLevel.toString()) else nextLevel.toString()
-
-                Text(
-                    text = stringResource(Res.string.profile_xp_format, maxXpFormatted, currentXpFormatted),
-                    style = AppTypography.titleMedium.copy(
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 14.sp,
-                    ),
-                    color = ClayTheme.colors.primary,
-                )
-
-                Text(
-                    text = stringResource(Res.string.profile_progress_to_level, nextLevelFormatted),
-                    style = AppTypography.bodyMedium.copy(
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp,
-                    ),
-                    color = ClayTheme.colors.textPrimary,
-                )
-            }
-
-            // 6. Base Claymorphic Progress Bar
-            ClayProgressBar(
-                progress = progress,
-                height = 14.dp,
-                progressColor = ClayTheme.colors.primary,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 2.dp),
+                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 7.dp),
             )
         }
-    }
-}
-
-/**
- * Formats localized digits for RTL Persian.
- */
-private fun formatLocalizedDigits(text: String): String {
-    return text.map { ch ->
-        when (ch) {
-            '0' -> '۰'
-            '1' -> '۱'
-            '2' -> '۲'
-            '3' -> '۳'
-            '4' -> '۴'
-            '5' -> '۵'
-            '6' -> '۶'
-            '7' -> '۷'
-            '8' -> '۸'
-            '9' -> '۹'
-            else -> ch
-        }
-    }.joinToString("")
-}
-
-/**
- * Formats XP with thousands separator and localized digits.
- */
-private fun formatXpNumber(number: Int, isPersian: Boolean): String {
-    return if (number >= 1000) {
-        val thousands = number / 1000
-        val remainder = number % 1000
-        if (isPersian) {
-            val thousandsFa = formatLocalizedDigits(thousands.toString())
-            if (remainder == 0) "$thousandsFa,۰۰۰" else "$thousandsFa,${formatLocalizedDigits(remainder.toString())}"
-        } else {
-            if (remainder == 0) "$thousands,000" else "$thousands,$remainder"
-        }
-    } else {
-        if (isPersian) formatLocalizedDigits(number.toString()) else number.toString()
     }
 }

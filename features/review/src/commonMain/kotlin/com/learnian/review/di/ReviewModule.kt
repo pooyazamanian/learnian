@@ -2,12 +2,12 @@ package com.learnian.review.di
 
 import com.learnian.review.data.remote.ReviewApi
 import com.learnian.review.data.repository.ReviewRepositoryImpl
-import com.learnian.review.data.sample.ReviewLibraryCatalog
-import com.learnian.review.data.sample.WordCatalog
 import com.learnian.review.domain.repository.ReviewRepository
 import com.learnian.review.domain.usecase.GetReviewLibraryUseCase
+import com.learnian.review.domain.usecase.GetReviewQueueUseCase
 import com.learnian.review.domain.usecase.GetWordDetailUseCase
 import com.learnian.review.domain.usecase.RateWordUseCase
+import com.learnian.review.domain.usecase.SubmitReviewAnswerUseCase
 import com.learnian.review.domain.usecase.ToggleBookmarkUseCase
 import com.learnian.review.presentation.viewmodel.ReviewHubViewModel
 import com.learnian.review.presentation.viewmodel.ReviewViewModel
@@ -25,8 +25,6 @@ import org.koin.dsl.module
  * provided by `:core-network`, so authentication, JSON and logging are reused.
  */
 val reviewModule: Module = module {
-    singleOf(::WordCatalog)
-    singleOf(::ReviewLibraryCatalog)
     singleOf(::ReviewApi)
     singleOf(::ReviewRepositoryImpl) bind ReviewRepository::class
 
@@ -34,6 +32,8 @@ val reviewModule: Module = module {
     factoryOf(::RateWordUseCase)
     factoryOf(::ToggleBookmarkUseCase)
     factoryOf(::GetReviewLibraryUseCase)
+    factoryOf(::GetReviewQueueUseCase)
+    factoryOf(::SubmitReviewAnswerUseCase)
 
     viewModelOf(::ReviewHubViewModel)
     viewModelOf(::ReviewViewModel)

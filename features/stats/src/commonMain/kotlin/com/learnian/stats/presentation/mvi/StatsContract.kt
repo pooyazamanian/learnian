@@ -17,6 +17,7 @@ data class StatsState(
     override val cachedData: StatsDashboard? = null,
     override val errorMessage: String? = null,
     override val supportsCache: Boolean = true,
+    override val isRefreshing: Boolean = false,
 ) : LoadableUiState<StatsDashboard>
 
 sealed interface StatsIntent : UiIntent {
@@ -24,4 +25,6 @@ sealed interface StatsIntent : UiIntent {
     data object Refresh : StatsIntent
 }
 
-sealed interface StatsEffect : UiEffect
+sealed interface StatsEffect : UiEffect {
+    data class ShowMessage(val text: String) : StatsEffect
+}

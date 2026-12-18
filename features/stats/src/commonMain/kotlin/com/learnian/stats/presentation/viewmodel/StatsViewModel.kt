@@ -1,5 +1,6 @@
 package com.learnian.stats.presentation.viewmodel
 
+import androidx.lifecycle.viewModelScope
 import com.learnian.base.BaseViewModel
 import com.learnian.base.UiText
 import com.learnian.core.view.resources.Res
@@ -8,10 +9,11 @@ import com.learnian.stats.domain.usecase.GetStatsDashboardUseCase
 import com.learnian.stats.presentation.mvi.StatsEffect
 import com.learnian.stats.presentation.mvi.StatsIntent
 import com.learnian.stats.presentation.mvi.StatsState
+import kotlinx.coroutines.launch
 
 /**
- * Loads the stats snapshot (API → bundled catalog) and keeps the last successful one in
- * state while a refresh is running.
+ * Loads the live stats snapshot and keeps the last successful one in
+ * state while a pull-to-refresh is running.
  */
 class StatsViewModel(
     private val getStatsDashboard: GetStatsDashboardUseCase,
@@ -23,32 +25,59 @@ class StatsViewModel(
 
     override fun onIntent(intent: StatsIntent) {
         when (intent) {
-            StatsIntent.LoadDashboard,
-            StatsIntent.Refresh,
-            -> loadDashboard()
+            StatsIntent.LoadDashboard -> loadDashboard(isRefresh = false)
+            StatsIntent.Refresh -> loadDashboard(isRefresh = true)
         }
     }
 
-    private fun loadDashboard() {
-        updateState { copy(isLoading = true, errorMessage = null) }
+    private fun loadDashboard(isRefresh: Boolean) {
+        val existingData = currentState.safeData ?: currentState.cachedData
 
-        launchWithHandler {
+        updateState {
+            copy(
+                isLoading = !isRefresh && existingData == null,
+                isRefreshing = isRefresh,
+                errorMessage = null,
+                cachedData = existingData,
+            )
+        }
+
+        launchWithHandler(
+            onError = {
+                viewModelScope.launch {
+                    handleLoadFailure()
+                }
+            },
+        ) {
             getStatsDashboard().fold(
                 onSuccess = { dashboard ->
                     updateState {
                         copy(
                             isLoading = false,
+                            isRefreshing = false,
                             data = dashboard,
                             cachedData = dashboard,
                             errorMessage = null,
                         )
                     }
                 },
-                onFailure = {
-                    val message = UiText.Resource(Res.string.stats_error_load).asStringAsync()
-                    updateState { copy(isLoading = false, errorMessage = message) }
-                },
+                onFailure = { handleLoadFailure() },
             )
+        }
+    }
+
+    private suspend fun handleLoadFailure() {
+        val message = UiText.Resource(Res.string.stats_error_load).asStringAsync()
+        val hasCached = currentState.cachedData != null
+        updateState {
+            copy(
+                isLoading = false,
+                isRefreshing = false,
+                errorMessage = if (hasCached) null else message,
+            )
+        }
+        if (hasCached) {
+            sendEffect(StatsEffect.ShowMessage(message))
         }
     }
 }

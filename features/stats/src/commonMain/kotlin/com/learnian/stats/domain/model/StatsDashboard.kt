@@ -1,12 +1,5 @@
 package com.learnian.stats.domain.model
 
-/** How fast long-term memory is consolidating, as classified by the FSRS scheduler. */
-enum class LearningMomentum {
-    EXCELLENT,
-    GOOD,
-    SLOW,
-}
-
 /** A day inside the weekly review activity chart. */
 enum class Weekday {
     SAT,
@@ -22,10 +15,11 @@ enum class Weekday {
 enum class MasteryTier {
     MASTERED,
     REVIEWING,
+    LEARNING,
     NEW,
 }
 
-/** How safe the learner's memory stability currently is. */
+/** Memory security classification derived from measured retrievability. */
 enum class MemorySecurity {
     SECURE,
     MODERATE,
@@ -33,10 +27,10 @@ enum class MemorySecurity {
 }
 
 /**
- * Everything the stats tab renders, delivered as one immutable snapshot.
+ * Everything the stats tab renders, delivered as one immutable measured snapshot.
  *
- * The server owns the numbers (counts, percentages, minutes); the app only knows how to
- * lay them out, which keeps the screen reusable for any user and any locale.
+ * Nullable metrics remain `null` until the learner has enough history to measure them,
+ * so the UI never displays fabricated percentages or targets.
  */
 data class StatsDashboard(
     val memory: MemorySummary,
@@ -46,13 +40,12 @@ data class StatsDashboard(
     val weeklyActivity: WeeklyActivitySummary,
     val mastery: MasterySummary,
     val stability: StabilitySummary,
-    val dailyGoal: DailyGoalSummary,
 )
 
 /** Long-term memory highlight shown in the FSRS hero card. */
 data class MemorySummary(
+    val studiedWords: Int,
     val promotedThisWeek: Int,
-    val momentum: LearningMomentum,
 )
 
 /** Vocabulary counters shared by the two vocabulary metric cards. */
@@ -60,17 +53,15 @@ data class VocabularySummary(
     val totalWords: Int,
     val addedThisWeek: Int,
     val masteredWords: Int,
-    val masteredPercent: Int,
+    val masteredPercent: Int?,
 )
 
-/** Recall accuracy versus the daily target. */
+/** Measured recall accuracy over all recorded answers. */
 data class AccuracySummary(
-    val correctPercent: Int,
-    val targetPercent: Int,
-) {
-    val isTargetMet: Boolean
-        get() = correctPercent >= targetPercent
-}
+    val answered: Int,
+    val correct: Int,
+    val correctPercent: Int?,
+)
 
 /** Current and all-time study streak. */
 data class StreakSummary(
@@ -78,17 +69,19 @@ data class StreakSummary(
     val recordDays: Int,
 )
 
-/** One reviewed day of the current week. */
+/** One day inside the last seven days of study activity. */
 data class DayActivity(
     val day: Weekday,
+    val reviews: Int,
     val minutes: Int,
     val isToday: Boolean = false,
 )
 
 /** Weekly review activity: totals for the header chip and one entry per day. */
 data class WeeklyActivitySummary(
+    val totalReviews: Int,
     val totalMinutes: Int,
-    val averageMinutes: Int,
+    val averageMinutes: Double?,
     val days: List<DayActivity>,
 ) {
     val totalHours: Int
@@ -115,25 +108,30 @@ data class MasterySummary(
     val segments: List<MasterySegment>,
 )
 
-/** Memory stability and tomorrow's retrieval chance. */
+/** Measured memory stability and current recall chance. */
 data class StabilitySummary(
-    val retrievabilityPercent: Float,
-    val stabilityDays: Float,
-    val stabilityTargetDays: Int,
-    val security: MemorySecurity,
+    val retrievabilityPercent: Int?,
+    val stabilityDays: Float?,
 ) {
-    /** Stability relative to its target, used by the second stability bar. */
-    val stabilityProgress: Float
-        get() = if (stabilityTargetDays <= 0) {
-            0f
-        } else {
-            (stabilityDays / stabilityTargetDays).coerceIn(0f, 1f)
+    /** Derived security state, or `null` before any review-state card exists. */
+    val security: MemorySecurity?
+        get() = retrievabilityPercent?.let { r ->
+            when {
+                r >= SECURE_RETRIEVABILITY_THRESHOLD -> MemorySecurity.SECURE
+                r >= MODERATE_RETRIEVABILITY_THRESHOLD -> MemorySecurity.MODERATE
+                else -> MemorySecurity.AT_RISK
+            }
         }
-}
 
-/** Today's goal banner state. */
-data class DailyGoalSummary(
-    val isAchieved: Boolean,
-    val queuedNewCards: Int,
-    val progressPercent: Int,
-)
+    /** Progress toward the 21-day FSRS mastered stability threshold. */
+    val stabilityProgress: Float
+        get() = stabilityDays
+            ?.let { (it / MASTERED_STABILITY_DAYS).coerceIn(0f, 1f) }
+            ?: 0f
+
+    private companion object {
+        const val MASTERED_STABILITY_DAYS = 21f
+        const val SECURE_RETRIEVABILITY_THRESHOLD = 85
+        const val MODERATE_RETRIEVABILITY_THRESHOLD = 70
+    }
+}

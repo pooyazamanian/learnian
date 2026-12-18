@@ -1,0 +1,38 @@
+import kotlin.Boolean;
+
+-- "Me": the signed-in learner, cached so the app keeps working offline.
+-- Tokens are never stored here; they stay in the app-private DataStore.
+CREATE TABLE Me (
+    id INTEGER NOT NULL PRIMARY KEY, -- always 1: one signed-in learner per device
+    user_id TEXT,
+    phone_number TEXT,
+    is_verified INTEGER AS Boolean NOT NULL DEFAULT 0,
+    username TEXT,
+    display_name TEXT,
+    avatar_url TEXT,
+    cefr_level TEXT,
+    level_source TEXT,
+    country_code TEXT,
+    bio TEXT
+);
+
+-- Identity comes from `auth/me`, profile fields from `profile/me`; each writer
+-- touches only its own columns so one endpoint cannot blank the other's data.
+ensureMeRow:
+INSERT OR IGNORE INTO Me(id) VALUES (1);
+
+updateIdentity:
+UPDATE Me
+SET user_id = ?, phone_number = ?, is_verified = ?
+WHERE id = 1;
+
+updateProfile:
+UPDATE Me
+SET username = ?, display_name = ?, avatar_url = ?, cefr_level = ?, level_source = ?, country_code = ?, bio = ?
+WHERE id = 1;
+
+selectMe:
+SELECT * FROM Me WHERE id = 1;
+
+deleteMe:
+DELETE FROM Me;

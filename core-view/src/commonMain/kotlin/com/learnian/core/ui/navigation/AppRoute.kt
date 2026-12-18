@@ -41,11 +41,15 @@ sealed class AppRoute {
         data object Register : Auth()
     }
 
-    /** Full review session for a single word (fallback id until the queue API lands). */
-    data class WordReview(val wordId: String = "word_abandon_1") : AppRoute()
+    /**
+     * Daily review session. With no [wordId] the screen follows today's server
+     * queue; a [wordId] opens that one server word (e.g. from the review hub).
+     * There is no placeholder id, because the server would answer it with 404.
+     */
+    data class WordReview(val wordId: String? = null) : AppRoute()
 
     /** In-depth word detail pushed from the review hub or a review card. */
-    data class WordDetail(val wordId: String = "word_abandon_1") : AppRoute()
+    data class WordDetail(val wordId: String) : AppRoute()
 
     /** Daily vocabulary quiz (all five question formats). */
     data object Quiz : AppRoute()

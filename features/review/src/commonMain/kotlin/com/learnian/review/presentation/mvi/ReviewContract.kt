@@ -6,12 +6,19 @@ import com.learnian.base.UiIntent
 import com.learnian.base.UiText
 import com.learnian.core.ui.component.toast.ClayToastType
 import com.learnian.review.domain.model.FsrsRating
+import com.learnian.review.domain.model.ReviewQueueCard
 import com.learnian.review.domain.model.WordReviewData
 
 /**
  * User actions accepted by the review flow (flashcard + word detail).
  */
 sealed interface ReviewIntent : UiIntent {
+    /**
+     * Starts today's review session: the server returns the cards and their
+     * order, and the screen walks them one by one.
+     */
+    data object StartSession : ReviewIntent
+
     /** Loads the word identified by [wordId] (navigation argument). */
     data class LoadWord(val wordId: String) : ReviewIntent
 
@@ -45,12 +52,18 @@ data class ReviewState(
     override val errorMessage: String? = null,
     override val supportsCache: Boolean = true,
     val currentWordId: String = "",
+    /** Today's server queue; empty outside a session. */
+    val sessionCards: List<ReviewQueueCard> = emptyList(),
+    val sessionIndex: Int = 0,
     val isRating: Boolean = false,
     val isBookmarkUpdating: Boolean = false,
     val isAudioPlaying: Boolean = false,
     val playingLocale: String? = null,
 ) : LoadableUiState<WordReviewData> {
     val wordData: WordReviewData? get() = safeData
+
+    /** The queue card currently on screen, or `null` outside a session. */
+    val sessionCard: ReviewQueueCard? get() = sessionCards.getOrNull(sessionIndex)
 }
 
 /**

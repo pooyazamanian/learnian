@@ -46,24 +46,28 @@ fun ReviewTopHeader(
             subtitle = stringResource(Res.string.review_level_lesson_format, level, lesson),
             onBackClick = onBackClick,
             trailing = {
-                ClayStatusChip(
-                    text = stringResource(
-                        Res.string.review_progress_streak,
-                        progressInfo.streakDays.toString(),
-                    ),
-                    style = ClayChipStyle.Resting,
-                    backgroundColor = ClayTheme.colors.tertiaryContainer,
-                    textColor = ClayTheme.colors.onTertiaryContainer,
-                    textStyle = AppTypography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                    icon = {
-                        BaseIcon(
-                            resource = Res.drawable.ic_streak_flame,
-                            contentDescription = null,
-                            modifier = Modifier.size(14.dp),
-                            tint = ClayTheme.colors.onTertiaryContainer,
-                        )
-                    },
-                )
+                // The word page does not carry a streak; an absent value must
+                // not be shown as a real "0 days" streak.
+                if (progressInfo.streakDays > 0) {
+                    ClayStatusChip(
+                        text = stringResource(
+                            Res.string.review_progress_streak,
+                            progressInfo.streakDays.toString(),
+                        ),
+                        style = ClayChipStyle.Resting,
+                        backgroundColor = ClayTheme.colors.tertiaryContainer,
+                        textColor = ClayTheme.colors.onTertiaryContainer,
+                        textStyle = AppTypography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                        icon = {
+                            BaseIcon(
+                                resource = Res.drawable.ic_streak_flame,
+                                contentDescription = null,
+                                modifier = Modifier.size(14.dp),
+                                tint = ClayTheme.colors.onTertiaryContainer,
+                            )
+                        },
+                    )
+                }
             },
         )
 

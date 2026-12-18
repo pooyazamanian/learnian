@@ -21,7 +21,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.learnian.core.ui.component.card.ClayCard
 import com.learnian.core.ui.component.chip.ClayStatusChip
 import com.learnian.core.ui.component.icon.BaseIcon
@@ -40,22 +39,23 @@ import com.learnian.core.ui.theme.ClayTheme
 import com.learnian.core.ui.theme.Spacing
 import com.learnian.core.view.resources.Res
 import com.learnian.core.view.resources.home_fsrs_btn_action
+import com.learnian.core.view.resources.home_fsrs_cards_ready_format
 import com.learnian.core.view.resources.home_fsrs_desc
 import com.learnian.core.view.resources.home_fsrs_tag
-import com.learnian.core.view.resources.home_fsrs_time_estimate
 import com.learnian.core.view.resources.home_fsrs_title
-import com.learnian.core.view.resources.home_stat_daily_goal
-import com.learnian.core.view.resources.home_stat_daily_goal_progress_format
-import com.learnian.core.view.resources.home_stat_new_words
-import com.learnian.core.view.resources.home_stat_new_words_unit
-import com.learnian.core.view.resources.home_stat_review_today
-import com.learnian.core.view.resources.home_stat_review_unit
 import com.learnian.core.view.resources.home_quiz_action
 import com.learnian.core.view.resources.home_quiz_desc
 import com.learnian.core.view.resources.home_quiz_tag
 import com.learnian.core.view.resources.home_quiz_title
+import com.learnian.core.view.resources.home_stat_done_today
+import com.learnian.core.view.resources.home_stat_done_today_unit
+import com.learnian.core.view.resources.home_stat_new_words
+import com.learnian.core.view.resources.home_stat_new_words_unit
+import com.learnian.core.view.resources.home_stat_review_today
+import com.learnian.core.view.resources.home_stat_review_unit
 import com.learnian.core.view.resources.ic_brain_ai
 import com.learnian.core.view.resources.ic_clock
+import com.learnian.core.view.resources.ic_update_check
 import com.learnian.home.presentation.component.HomeGreetingHeader
 import com.learnian.home.presentation.component.HomeOwlCoachCard
 import com.learnian.home.presentation.mvi.HomeEffect
@@ -68,11 +68,12 @@ import org.koin.compose.viewmodel.koinViewModel
 /**
  * Claymorphic Home Screen built on top of [BaseScreen].
  *
- * Utilizes [LoadableUiState] with cache retention:
- * 1. [HomeGreetingHeader]: Top user greeting on canvas (avatar, greeting, level, streak badge).
- * 2. [HomeOwlCoachCard]: Learnyan Wise Owl coach speech bubble card.
- * 3. [ClayStatsRow]: 3 Scalable metric cards (Review Today, New Words, Daily Goal with progress).
- * 4. [ClayReviewBannerCard]: Scalable FSRS Smart Daily Review action hero banner.
+ * Driven by one live `GET home/dashboard` snapshot:
+ * 1. [HomeGreetingHeader]: Avatar, greeting, profile CEFR level (when set) and streak badge.
+ * 2. [HomeOwlCoachCard]: Learnyan Wise Owl coach speech card and measured retention rate.
+ * 3. [ClayStatsRow]: 3 measured counters (Due Reviews, New Words, Reviews Done Today).
+ * 4. [ClayReviewBannerCard]: FSRS Smart Daily Review action banner.
+ * 5. Daily vocabulary quiz card.
  */
 @Composable
 fun HomeScreen(
@@ -87,20 +88,15 @@ fun HomeScreen(
     val currentOnNavigateToReview by rememberUpdatedState(onNavigateToReview)
     val currentOnNavigateToQuiz by rememberUpdatedState(onNavigateToQuiz)
 
-    // Listen for one-shot effects from ViewModel
     LaunchedEffect(Unit) {
         viewModel.effect.collect { effect ->
             when (effect) {
                 is HomeEffect.ShowMessage -> {
                     toastHostState.showToast(message = effect.text, type = ClayToastType.Info)
                 }
-                is HomeEffect.NavigateToReview -> {
-                    currentOnNavigateToReview()
-                }
 
-                is HomeEffect.NavigateToQuiz -> {
-                    currentOnNavigateToQuiz()
-                }
+                is HomeEffect.NavigateToReview -> currentOnNavigateToReview()
+                is HomeEffect.NavigateToQuiz -> currentOnNavigateToQuiz()
             }
         }
     }
@@ -121,34 +117,28 @@ fun HomeScreen(
                 .padding(contentPadding),
             verticalArrangement = Arrangement.spacedBy(Spacing.Medium),
         ) {
-            // 1. Top User Greeting Header (on canvas, directly on screen)
+            // 1. Top User Greeting Header
             HomeGreetingHeader(
                 userName = dashboard.userName,
                 streakDays = dashboard.streakDays,
-                userLevel = dashboard.userLevel,
+                levelLabel = dashboard.levelLabel,
                 modifier = Modifier.fillMaxWidth(),
             )
 
-            // 2. Learnyan Wise Owl Mascot Coach Card (inside ClayCard)
+            // 2. Learnyan Wise Owl Mascot Coach Card
             HomeOwlCoachCard(
                 dueCount = dashboard.dueReviewsCount,
-                estimatedMinutes = dashboard.estimatedReviewMinutes,
+                newWordsCount = dashboard.newWordsCount,
                 retentionRate = dashboard.retentionRate,
                 modifier = Modifier.fillMaxWidth(),
                 onClick = { viewModel.dispatch(HomeIntent.StartReview) },
             )
 
-            // 3. Scalable Quick Stats Row (Review Today, New Words, Daily Goal)
-            val dailyGoalRatio = if (dashboard.dailyGoalTarget > 0) {
-                (dashboard.dailyGoalCompleted.toFloat() / dashboard.dailyGoalTarget.toFloat()).coerceIn(0f, 1f)
-            } else 0f
-            val dailyGoalPercent = (dailyGoalRatio * 100).toInt()
-
+            // 3. Quick Stats Row (Due Reviews, New Words, Reviews Done Today)
             ClayStatsRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalSpacing = Spacing.Standard,
             ) {
-                // Card A: Review Today (Purple)
                 ClayStatCard(
                     title = stringResource(Res.string.home_stat_review_today),
                     value = dashboard.dueReviewsCount.toString(),
@@ -166,7 +156,6 @@ fun HomeScreen(
                     onClick = { viewModel.dispatch(HomeIntent.StartReview) },
                 )
 
-                // Card B: New Words (Mint)
                 ClayStatCard(
                     title = stringResource(Res.string.home_stat_new_words),
                     value = dashboard.newWordsCount.toString(),
@@ -181,44 +170,44 @@ fun HomeScreen(
                     },
                     variant = ClayStatCardVariant.Mint,
                     modifier = Modifier.weight(1f),
+                    onClick = { viewModel.dispatch(HomeIntent.StartReview) },
                 )
 
-                // Card C: Daily Goal (Amber)
                 ClayStatCard(
-                    title = stringResource(Res.string.home_stat_daily_goal),
-                    trailingBadge = {
-                        Text(
-                            text = "$dailyGoalPercent٪",
-                            style = AppTypography.titleSmall.copy(
-                                fontWeight = FontWeight.Black,
-                                fontSize = 12.sp,
-                            ),
-                            color = ClayStatCardVariant.Amber.primaryColor,
+                    title = stringResource(Res.string.home_stat_done_today),
+                    value = dashboard.reviewsToday.toString(),
+                    subtitle = stringResource(Res.string.home_stat_done_today_unit),
+                    icon = {
+                        BaseIcon(
+                            resource = Res.drawable.ic_update_check,
+                            contentDescription = stringResource(Res.string.home_stat_done_today),
+                            tint = ClayStatCardVariant.Amber.primaryColor,
+                            modifier = Modifier.size(14.dp),
                         )
                     },
-                    subtitle = stringResource(
-                        Res.string.home_stat_daily_goal_progress_format,
-                        dashboard.dailyGoalCompleted.toString(),
-                        dashboard.dailyGoalTarget.toString(),
-                    ),
-                    progress = dailyGoalRatio,
                     variant = ClayStatCardVariant.Amber,
                     modifier = Modifier.weight(1f),
                 )
             }
 
-            // 4. Scalable FSRS Daily Smart Review Hero Card
+            // 4. FSRS Daily Smart Review Hero Card
+            val cardsReadyBadge = dashboard.totalReadyCards
+                .takeIf { it > 0 }
+                ?.let { count ->
+                    stringResource(Res.string.home_fsrs_cards_ready_format, count.toString())
+                }
+
             ClayReviewBannerCard(
                 tagText = stringResource(Res.string.home_fsrs_tag),
                 title = stringResource(Res.string.home_fsrs_title),
                 description = stringResource(Res.string.home_fsrs_desc),
-                timeEstimate = stringResource(Res.string.home_fsrs_time_estimate, dashboard.estimatedReviewMinutes.toString()),
+                timeEstimate = cardsReadyBadge,
                 actionText = stringResource(Res.string.home_fsrs_btn_action),
                 onActionClick = { viewModel.dispatch(HomeIntent.StartReview) },
                 modifier = Modifier.fillMaxWidth(),
             )
 
-            // 5. Daily vocabulary quiz entry (all five question modes)
+            // 5. Daily vocabulary quiz entry
             ClayCard(
                 modifier = Modifier.fillMaxWidth(),
                 onClick = { viewModel.dispatch(HomeIntent.StartQuiz) },

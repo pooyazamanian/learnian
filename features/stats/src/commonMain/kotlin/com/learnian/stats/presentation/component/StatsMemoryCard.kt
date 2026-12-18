@@ -26,17 +26,14 @@ import com.learnian.core.ui.theme.ClayTheme
 import com.learnian.core.ui.theme.Spacing
 import com.learnian.core.view.resources.Res
 import com.learnian.core.view.resources.ic_ribbon_medal
+import com.learnian.core.view.resources.stats_memory_studied_format
 import com.learnian.core.view.resources.stats_memory_title
 import com.learnian.core.view.resources.stats_memory_week_format
 import com.learnian.stats.domain.model.MemorySummary
-import com.learnian.stats.presentation.mapper.label
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Hero card of the stats tab: how fast long-term memory (FSRS) is consolidating.
- *
- * The medal only decorates the card; every word of the content comes from the server
- * snapshot through [MemorySummary].
+ * Hero card of the stats tab: measured long-term memory (FSRS) progress.
  */
 @Composable
 fun StatsMemoryCard(
@@ -84,7 +81,10 @@ fun StatsMemoryCard(
                 }
 
                 ClayStatusChip(
-                    text = memory.momentum.label(),
+                    text = stringResource(
+                        Res.string.stats_memory_studied_format,
+                        memory.studiedWords,
+                    ),
                     style = ClayChipStyle.Resting,
                     textColor = ClayTheme.colors.onSecondaryContainer,
                     backgroundColor = ClayTheme.colors.secondaryContainer,

@@ -33,27 +33,16 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
 /**
- * Memory stability card: tomorrow's retrieval chance (R) and the stability horizon (S).
+ * Memory stability card: current retrieval chance (R) and stability horizon (S).
  *
- * Both bars are plain [ClayProgressBar]s; the target of S comes from the snapshot, so a
- * longer horizon does not require a UI change.
+ * When the learner has no review-state cards yet (`null`), values render as "—"
+ * and no synthetic security badge is shown.
  */
 @Composable
 fun StatsStabilityCard(
     stability: StabilitySummary,
     modifier: Modifier = Modifier,
 ) {
-    val badgeBackground = when (stability.security) {
-        MemorySecurity.SECURE -> ClayTheme.colors.secondaryContainer
-        MemorySecurity.MODERATE -> ClayTheme.colors.tertiaryContainer
-        MemorySecurity.AT_RISK -> ClayTheme.colors.errorContainer
-    }
-    val badgeContent = when (stability.security) {
-        MemorySecurity.SECURE -> ClayTheme.colors.onSecondaryContainer
-        MemorySecurity.MODERATE -> ClayTheme.colors.onTertiaryContainer
-        MemorySecurity.AT_RISK -> ClayTheme.colors.onErrorContainer
-    }
-
     ClayCard(
         modifier = modifier,
         padding = AppPaddings.CardPaddingComfortable,
@@ -74,34 +63,53 @@ fun StatsStabilityCard(
                     color = ClayTheme.colors.textPrimary,
                 )
 
-                ClayStatusChip(
-                    text = stability.security.label(),
-                    textColor = badgeContent,
-                    backgroundColor = badgeBackground,
-                    textStyle = AppTypography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                    contentPadding = PaddingValues(
-                        horizontal = Spacing.Small,
-                        vertical = Spacing.Compact,
-                    ),
-                )
+                val security = stability.security
+                if (security != null) {
+                    val badgeBackground = when (security) {
+                        MemorySecurity.SECURE -> ClayTheme.colors.secondaryContainer
+                        MemorySecurity.MODERATE -> ClayTheme.colors.tertiaryContainer
+                        MemorySecurity.AT_RISK -> ClayTheme.colors.errorContainer
+                    }
+                    val badgeContent = when (security) {
+                        MemorySecurity.SECURE -> ClayTheme.colors.onSecondaryContainer
+                        MemorySecurity.MODERATE -> ClayTheme.colors.onTertiaryContainer
+                        MemorySecurity.AT_RISK -> ClayTheme.colors.onErrorContainer
+                    }
+
+                    ClayStatusChip(
+                        text = security.label(),
+                        textColor = badgeContent,
+                        backgroundColor = badgeBackground,
+                        textStyle = AppTypography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        contentPadding = PaddingValues(
+                            horizontal = Spacing.Small,
+                            vertical = Spacing.Compact,
+                        ),
+                    )
+                }
             }
+
+            val retrievabilityText = stability.retrievabilityPercent?.let { value ->
+                stringResource(Res.string.stats_percent_value_format, value.toString())
+            } ?: NOT_MEASURED_DASH
+            val retrievabilityProgress = stability.retrievabilityPercent
+                ?.let { (it / FULL_PERCENT).coerceIn(0f, 1f) }
+                ?: 0f
 
             StabilityRow(
                 label = stringResource(Res.string.stats_stability_r_label),
-                value = stringResource(
-                    Res.string.stats_percent_value_format,
-                    formatDecimal(stability.retrievabilityPercent),
-                ),
-                progress = (stability.retrievabilityPercent / FULL_PERCENT).coerceIn(0f, 1f),
+                value = retrievabilityText,
+                progress = retrievabilityProgress,
                 color = ClayTheme.colors.primary,
             )
 
+            val stabilityText = stability.stabilityDays?.let { days ->
+                stringResource(Res.string.stats_days_format, formatDecimal(days))
+            } ?: NOT_MEASURED_DASH
+
             StabilityRow(
                 label = stringResource(Res.string.stats_stability_s_label),
-                value = stringResource(
-                    Res.string.stats_days_format,
-                    formatDecimal(stability.stabilityDays),
-                ),
+                value = stabilityText,
                 progress = stability.stabilityProgress,
                 color = ClayTheme.colors.secondary,
             )
@@ -150,10 +158,11 @@ private fun StabilityRow(
     }
 }
 
-/** Formats 93.4f as "93.4" but 30f as "30". */
+/** Formats 12.4f as "12.4" and 21.0f as "21". */
 private fun formatDecimal(value: Float): String {
     val rounded = (value * 10f).roundToInt() / 10f
     return if (rounded % 1f == 0f) rounded.toInt().toString() else rounded.toString()
 }
 
 private const val FULL_PERCENT = 100f
+private const val NOT_MEASURED_DASH = "—"

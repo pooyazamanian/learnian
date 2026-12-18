@@ -32,7 +32,7 @@
 3. **قرارداد پیشنهادی خطا:** `{ "message": "پیام قابل نمایش", "code": "VALIDATION_ERROR" }` با status مناسب (`400`, `401`, `404`, `409`, `429`). کلاینت فعلاً متن `message` را نمایش نمی‌دهد، اما برای دیباگ و نسخه‌های بعدی لازم است.
 4. **احراز هویت و ۴۰۱:** روی پاسخ `401`، کلاینت یک‌بار `POST auth/refresh` را صدا می‌زند، توکن را جایگزین می‌کند و همان درخواست را تکرار می‌کند. اگر refresh شکست بخورد، توکن پاک می‌شود و رویداد `SessionExpired` منتشر می‌شود؛ `App()` با `SessionExpiryEffect` آن را می‌گیرد، استک را به قیف ورود ریست می‌کند و پیام «نشست شما منقضی شد» را نشان می‌دهد. پس از سمت سرور فقط لازم است `401` درست برگردانده شود.
 5. **نام‌گذاری: همه‌چیز snake_case است** — از جمله `auth/refresh` (`access_token`، `refresh_token`، `token_type`، `expires_in`). DTOها در کلاینت با `@SerialName` snake_case هستند (`RefreshTokenDto` در `features/auth/.../dto/AuthDto.kt`)، پس سرور برای هیچ endpointی camelCase نگیرد.
-6. **شناسه‌ها opaque هستند:** نمونه‌ها `word_abandon_1`، `pkg_504_essential`، `pkg_ielts_gold`. هر رشته‌ای که در URL امن باشد قبول است؛ فقط ثابت بماند.
+6. **شناسه‌ها opaque هستند:** هر شناسه‌ای که سرور می‌دهد باید همان‌طور برگردانده شود. شناسهٔ عمومی واژه UUID است (مثل `0195f2f0-7c1a-7d3e-9a10-2f6b8c4d5e60`). شناسه‌های نمونه‌ای مثل `word_abandon_1` فقط placeholder طراحی بودند و در پایگاه داده وجود ندارند.
 
 ### ۱.۲ استثناهای «اجباری»
 
@@ -52,7 +52,7 @@
 
 | # | Method | Path (نسبت به `/api/`) | Auth | وضعیت | مصرف‌کننده در اپ |
 | --- | --- | --- | --- | --- | --- |
-| ۱ | `GET` | `words/{wordId}` | بله | ✅ | `ReviewApi` → صفحه‌ی مرور کلمه و جزئیات کلمه |
+| ۱ | `GET` | `words?word={wordId}` | بله | ✅ | `ReviewApi` → صفحه‌ی مرور کلمه و جزئیات کلمه |
 | ۲ | `POST` | `words/{wordId}/reviews` | بله | ✅ | `ReviewApi` → ثبت امتیاز FSRS (Again/Hard/Good/Easy) |
 | ۳ | `POST` | `words/{wordId}/bookmark` | بله | ✅ | `ReviewApi` → افزودن/حذف بوکمارک |
 | ۴ | `GET` | `quiz/session` | بله | ✅ | `QuizApi` → یک راند آزمون (۵ نوع سؤال) |
@@ -62,6 +62,12 @@
 | ۸ | `PUT` | `learning/packages/{packageId}/plan` | بله | 🟡 | `LearningRemoteApi` → ذخیره‌ی تنظیمات مطالعه |
 | ۹ | `DELETE` | `learning/packages/{packageId}/plan` | بله | 🟡 | `LearningRemoteApi` → بازگشت به پلن پیشنهادی Learnian |
 | ۱۰ | `POST` | `auth/refresh` | خیر | ✅ | `SessionRefresher` → تازه‌سازی توکن |
+| ۱۱ | `GET` | `home/dashboard` | بله | ✅ | `HomeRemoteApi` → کل تب خانه |
+| ۱۲ | `GET` | `users/me` | بله | ✅ | `ProfileRemoteApi` → پروفایل، سطح و پلن فعال |
+| ۱۳ | `PATCH` | `profile/me` | بله | ✅ | `ProfileRemoteApi` → ویرایش نام، نام کاربری، بیو و سطح |
+| ۱۴ | `GET` | `billing/me/referral` | بله | ✅ | `ProfileRemoteApi` → کد معرف و آمار پاداش کاربر |
+| ۱۵ | `POST` | `billing/discounts/redeem` | بله | ✅ | `ProfileRemoteApi` → اعمال کد تخفیف |
+| ۱۶ | `POST` | `billing/referrals/apply` | بله | ✅ | `ProfileRemoteApi` → ثبت کد معرف دوست |
 
 ⚠️ شماره‌های ۷ تا ۹ کد کامل دارند (`LearningRemoteApi`) اما `LearningModule.kt` فعلاً `DemoLearningApi` را bind می‌کند؛ با یک خط تغییر فعال می‌شوند.
 
@@ -75,31 +81,29 @@
 | `POST` | `auth/otp/verify` | `AuthRepositoryImpl.verifyOtp` (توکن mock) |
 | `POST` | `auth/password/verify` | `AuthRepositoryImpl.verifyPassword` (توکن mock) |
 | `POST` | `auth/logout` | دکمه‌ی خروج پروفایل (فعلاً no-op) |
-| `GET` | `home/dashboard` | `HomeRepositoryImpl` (اعداد هاردکد) |
-| `GET` | `users/me` | هدر/پروفایل (فعلاً هیچ داده‌ی سروری ندارد) |
 | `GET` | `config/app` | `SplashRepositoryImpl` (نسخه و maintenance هاردکد) |
-| `GET` | `words` | `ReviewLibraryCatalog` (کتابخانه‌ی کلمات محلی) |
+| `GET` | `learning/words` | کتابخانه‌ی کلمات واقعی کاربر (پیاده‌شده در `ReviewApi`) |
 
 ---
 
 ## ۳. جزئیات اندپوینت‌های پیاده‌شده
 
-### ۳.۱ `GET words/{wordId}` — جزئیات کامل یک کلمه
+### ۳.۱ `GET words?word={wordId}` — جزئیات کامل یک کلمه
 
 | مورد | مقدار |
 | --- | --- |
-| مسیر کامل | `https://api-test.learnian.com/api/words/{wordId}` |
-| Path param | `wordId` — مثال: `word_abandon_1` |
-| Query | ندارد |
+| مسیر کامل | `https://api-test.learnian.com/api/words?word={wordId}` |
+| Query param | `word` — الزامی؛ شناسهٔ عمومی واژه (UUID ذخیره‌شده). مثال: `0195f2f0-7c1a-7d3e-9a10-2f6b8c4d5e60` |
+| Path param | ندارد |
 | هدرها | `Authorization: Bearer ...` (خودکار) |
 | پاسخ موفق | `200` + شیء `WordDetail` (زیر) |
-| خطاهای مهم | `404` کلمه پیدا نشد (کلاینت به کش/کاتالوگ محلی برمی‌گردد) |
+| خطاهای مهم | `404` کلمه پیدا نشد؛ `422` فقط وقتی پارامتر `word` غایب یا خالی است |
 
 کلاینت تمام فیلدها را اختیاری می‌بیند و برای هر فیلد غایب مقدار خالی می‌گذارد؛ اما برای اینکه صفحه‌ی مرور کامل باشد این‌ها را بفرستید:
 
 | فیلد | نوع | توضیح |
 | --- | --- | --- |
-| `word_id` | string | اگر خالی باشد کلاینت همان `wordId` مسیر را می‌گذارد |
+| `word_id` | string | اگر خالی باشد کلاینت همان مقدار پارامتر `word` را می‌گذارد |
 | `word` | string | کلمه‌ی انگلیسی (تیتر صفحه) |
 | `phonetic` | string | مثل `/əˈbændən/` |
 | `level` | string | مثل `B2/C1` |
@@ -192,7 +196,7 @@
 | `3` | Good / خوب بود | دکمه‌ی سبز |
 | `4` | Easy / آسان بود | دکمه‌ی آبی |
 
-نکته: نتیجه‌ی این درخواست در UI بلوکه نمی‌شود (best-effort)؛ اما درست همین است که وضعیت FSRS و `review_progress.current_index` را در سرور جلو ببرد، چون کلاینت هیچ‌وقت ایندکس را خودش تغییر نمی‌دهد و همیشه آن را از پاسخ `GET words/{wordId}` می‌خواند.
+نکته: نتیجه‌ی این درخواست در UI بلوکه نمی‌شود (best-effort)؛ اما درست همین است که وضعیت FSRS و `review_progress.current_index` را در سرور جلو ببرد، چون کلاینت هیچ‌وقت ایندکس را خودش تغییر نمی‌دهد و همیشه آن را از پاسخ `GET words?word={wordId}` می‌خواند.
 
 ### ۳.۳ `POST words/{wordId}/bookmark` — ذخیره/حذف بوکمارک
 
@@ -316,46 +320,44 @@
 | Query | ندارد |
 | پاسخ موفق | `200` + شیء `StatsDashboard` |
 
-⚠️ **همه‌ی هشت بخش زیر اجباری‌اند.** اگر حتی یکی نباشد (یا `weekly_activity.days` خالی باشد یا `mastery.segments` خالی باشد) کلاینت کل پاسخ را دور می‌ریزد و به داده‌ی محلی برمی‌گردد.
+همه‌ی مقادیر اندازه‌گیری‌شده از سمت سرور هستند (`docs/api/dashboard-v1.md`) و دیگر کاتالوگ استاتیک وجود ندارد. مقادیر اندازه‌گیری‌نشده (`null`) در UI به‌صورت «—» یا «هنوز اندازه‌گیری نشده» نمایش داده می‌شوند.
 
 | بخش | فیلدها |
 | --- | --- |
-| `memory` | `promoted_this_week` (int)، `momentum` (`excellent` \| `slow` \| هر مقدار دیگر = خوب) |
-| `vocabulary` | `total_words`، `added_this_week`، `mastered_words`، `mastered_percent` (۰..۱۰۰) |
-| `accuracy` | `correct_percent` (۰..۱۰۰)، `target_percent` (۰..۱۰۰) |
+| `memory` | `studied_words` (int)، `promoted_this_week` (int) |
+| `vocabulary` | `total_words`، `added_this_week`، `mastered_words`، `mastered_percent` (`int?`، ۰..۱۰۰) |
+| `accuracy` | `answered` (int)، `correct` (int)، `correct_percent` (`int?`، ۰..۱۰۰) |
 | `streak` | `current_days`، `record_days` |
-| `weekly_activity` | `total_minutes`، `average_minutes`، `days[]` = `{ day, minutes, is_today }`؛ `day` ∈ `sat`\|`sun`\|`mon`\|`tue`\|`wed`\|`thu`\|`fri` (هر مقدار دیگر آن روز حذف می‌شود) |
-| `mastery` | `total_words`، `segments[]` = `{ tier, count, percent }`؛ `tier` ∈ `mastered`\|`reviewing`\|`new` (ترتیب نمایش را کلاینت خودش می‌سازد) |
-| `stability` | `retrievability_percent` (float ۰..۱۰۰)، `stability_days` (float، روز)، `stability_target_days` (int)، `security` ∈ `secure`\|`at_risk`\| هر مقدار دیگر = متوسط |
-| `daily_goal` | `is_achieved` (bool)، `queued_new_cards` (int)، `progress_percent` (۰..۱۰۰) |
+| `weekly_activity` | `total_reviews`، `total_minutes`، `average_minutes` (`double?`)، `days[]` = `{ day, reviews, minutes }`؛ `day` تاریخ ISO (`YYYY-MM-DD`) و آخرین عضو امروز است |
+| `mastery` | `total_words`، `segments[]` = `{ key, label, count }`؛ `key` ∈ `new`\|`learning`\|`reviewing`\|`mastered` (درصد و ترتیب نمایش در کلاینت محاسبه می‌شود) |
+| `stability` | `stability_days` (`float?`، روز)، `retrievability_percent` (`int?`، ۰..۱۰۰) |
 
 نمونه:
 
 ```json
 {
-  "memory": { "promoted_this_week": 24, "momentum": "excellent" },
-  "vocabulary": { "total_words": 1240, "added_this_week": 38, "mastered_words": 830, "mastered_percent": 67 },
-  "accuracy": { "correct_percent": 86, "target_percent": 90 },
-  "streak": { "current_days": 12, "record_days": 31 },
+  "memory": { "studied_words": 128, "promoted_this_week": 9 },
+  "vocabulary": { "total_words": 140, "added_this_week": 25, "mastered_words": 31, "mastered_percent": 22 },
+  "accuracy": { "answered": 940, "correct": 811, "correct_percent": 86 },
+  "streak": { "current_days": 4, "record_days": 11 },
   "weekly_activity": {
-    "total_minutes": 210,
-    "average_minutes": 30,
+    "total_reviews": 210,
+    "total_minutes": 74,
+    "average_minutes": 12.3,
     "days": [
-      { "day": "sat", "minutes": 25, "is_today": false },
-      { "day": "sun", "minutes": 40, "is_today": false },
-      { "day": "mon", "minutes": 15, "is_today": true }
+      { "day": "2026-03-04", "reviews": 20, "minutes": 9 }
     ]
   },
   "mastery": {
-    "total_words": 1240,
+    "total_words": 140,
     "segments": [
-      { "tier": "mastered", "count": 830, "percent": 67 },
-      { "tier": "reviewing", "count": 300, "percent": 24 },
-      { "tier": "new", "count": 110, "percent": 9 }
+      { "key": "new", "label": "جدید", "count": 12 },
+      { "key": "learning", "label": "در حال یادگیری", "count": 30 },
+      { "key": "reviewing", "label": "در مرور", "count": 67 },
+      { "key": "mastered", "label": "تثبیت‌شده", "count": 31 }
     ]
   },
-  "stability": { "retrievability_percent": 93.4, "stability_days": 28.6, "stability_target_days": 45, "security": "secure" },
-  "daily_goal": { "is_achieved": false, "queued_new_cards": 10, "progress_percent": 65 }
+  "stability": { "stability_days": 12.4, "retrievability_percent": 91 }
 }
 ```
 
@@ -532,39 +534,29 @@
 
 کلاینت در هر صورت توکن محلی را پاک می‌کند؛ این endpoint برای ابطال سمت سرور لازم است (دکمه‌ی خروج پروفایل فعلاً no-op است).
 
-### ۴.۵ `GET home/dashboard` — داشبورد خانه
+### ۴.۵ `GET home/dashboard` — داشبورد خانه (پیاده‌شده و متصل در `HomeRemoteApi`)
 
-شکل داده از قبل در `HomeDashboardDto` تعریف شده و `HomeRepositoryImpl` همین را با اعداد ثابت می‌سازد:
+هم‌راستا با `docs/api/dashboard-v1.md`؛ فقط مقادیر اندازه‌گیری‌شده و بدون عدد ساختگی:
 
 | فیلد | نوع | توضیح |
 | --- | --- | --- |
-| `user_name` | string | نام نمایشی کاربر |
-| `streak_days` | int | روزهای زنجیره |
-| `due_reviews` | int | تعداد مرورهای امروز |
-| `xp_points` | int | امتیاز فعلی |
-| `current_level` | int | سطح فعلی |
-| `target_xp` | int | XP لازم برای سطح بعد |
-| `user_level` | string | برچسب سطح، مثل `سطح B1 • Intermediate` |
-| `new_words_count` | int | کلمات جدید امروز |
-| `daily_goal_completed` | int | پیشرفت هدف روزانه |
-| `daily_goal_target` | int | هدف روزانه |
-| `retention_rate` | int | درصد حفظ (۰..۱۰۰) |
-| `estimated_review_minutes` | int | زمان تخمینی مرور امروز (دقیقه) |
+| `user_name` | `string?` | نام نمایشی کاربر؛ `null` تا وقتی تنظیم نشده |
+| `level_label` | `string?` | برچسب سطح CEFR، مثل `سطح B1 • Intermediate`؛ `null` تا وقتی انتخاب نشده |
+| `streak_days` | `int` | روزهای زنجیره پیوسته |
+| `reviews_today` | `int` | تعداد مرورهای ثبت‌شده امروز به وقت کاربر |
+| `due_reviews` | `int` | تعداد کارت‌های مروری در نوبت امروز |
+| `new_words_count` | `int` | تعداد واژه‌های جدید آماده یادگیری در صف |
+| `retention_rate` | `int?` | درصد پاسخ‌های Good/Easy (۰..۱۰۰)؛ `null` قبل از اولین پاسخ |
 
 ```json
 {
-  "user_name": "شایان",
-  "streak_days": 12,
-  "due_reviews": 18,
-  "xp_points": 740,
-  "current_level": 29,
-  "target_xp": 1000,
-  "user_level": "سطح B1 • Intermediate",
+  "user_name": "پویا",
+  "level_label": "سطح B1 • Intermediate",
+  "streak_days": 4,
+  "reviews_today": 12,
+  "due_reviews": 7,
   "new_words_count": 10,
-  "daily_goal_completed": 13,
-  "daily_goal_target": 20,
-  "retention_rate": 94,
-  "estimated_review_minutes": 7
+  "retention_rate": 86
 }
 ```
 
@@ -593,27 +585,11 @@
 
 - اگر `is_maintenance = true` → صفحه‌ی تعمیرات؛ اگر نسخه‌ی اپ کمتر از `min_version` بود → آپدیت اجباری. (این منطق در UI هنوز پیاده نشده؛ `SplashRepositoryImpl` فقط مقادیر ثابت برمی‌گرداند.)
 
-### ۴.۸ `GET words` — کتابخانه‌ی کلمات (اختیاری/آینده)
+### ۴.۸ `GET learning/words` — کتابخانه‌ی کلمات
 
-امروز `getLibrary()` از کاتالوگ محلی ساخته می‌شود. اگر سرور این لیست را بدهد، شکل پیشنهادی:
-
-```json
-{
-  "words": [
-    {
-      "word_id": "word_abandon_1",
-      "word": "Abandon",
-      "meaning": "رها کردن",
-      "level": "B2",
-      "is_saved": true,
-      "learned": 3,
-      "total": 5,
-      "last_reviewed_at": "2025-11-20T09:00:00Z"
-    }
-  ],
-  "total": 1240
-}
-```
+این لیست دیگر قرارداد آینده نیست: `ReviewApi.fetchMyWords()` آن را صفحه‌به‌صفحه
+می‌خواند و هر ردیف `vocabulary_id` (UUID) را برای خواندن جزئیات برمی‌گرداند.
+`GET words?word=` فقط یک واژه را می‌خواند و لیست نمی‌دهد.
 
 ---
 
@@ -648,7 +624,7 @@
 | `features/intro` | ⛔️ هیچ (local) | سه اسلاید از منابع رشته‌ای؛ پرچم «دیده شد» در DataStore محلی |
 | `features/home` | ⛔️ هیچ (local) | اعداد ثابت؛ DTO آماده است (بخش ۴.۵) |
 | `features/learning` | `GET learning/catalog`، `PUT/DELETE .../plan` | کد remote کامل است، ولی DI فعلاً `DemoLearningApi` (in-memory) را bind می‌کند |
-| `features/review` | `GET words/{id}`، `POST .../reviews`، `POST .../bookmark` | remote اول؛ در خطا/تایم‌اوت → کش حافظه → کاتالوگ محلی. بوکمارک خوش‌بینانه |
+| `features/review` | `GET words?word={id}`، `POST .../reviews`، `POST .../bookmark`، `GET learning/words` | فقط داده‌ی سرور؛ در خطا حالت خطا/خالی نشان داده می‌شود و کش فقط آخرین پاسخ سرور است. نوشتن‌ها فقط بعد از تأیید سرور در UI اعمال می‌شوند. |
 | `features/quiz` | `GET quiz/session`، `POST quiz/answers` | remote اول؛ در خطا/بدنه‌ی خالی → کاتالوگ محلی |
 | `features/stats` | `GET stats/dashboard` | remote اول؛ در خطا/ناقص بودن سکشن‌ها → کاتالوگ محلی |
 | `features/profile` | ⛔️ هیچ | UI ایستا؛ خروج بدون API |
@@ -697,7 +673,7 @@ Every request carries `Authorization: Bearer <access_token>` when a session exis
 
 | Method | Path | Purpose | Request body | 200 response |
 | --- | --- | --- | --- | --- |
-| GET | `words/{wordId}` | Full word detail | - | `WordDetail` (all fields optional) |
+| GET | `words?word={wordId}` | Full word detail | - | `WordDetail` (all fields optional) |
 | POST | `words/{wordId}/reviews` | Submit FSRS grade | `{ rating: 1..4 }` | any 2xx (body ignored) |
 | POST | `words/{wordId}/bookmark` | Idempotent bookmark | `{ bookmarked: bool }` | any 2xx (body ignored) |
 | GET | `quiz/session` | One quiz round | - | `QuizSession` (5 question types) |

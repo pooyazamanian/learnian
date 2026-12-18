@@ -1,7 +1,6 @@
 package com.learnian.stats.data.mapper
 
 import com.learnian.stats.data.dto.AccuracySummaryDto
-import com.learnian.stats.data.dto.DailyGoalDto
 import com.learnian.stats.data.dto.DayActivityDto
 import com.learnian.stats.data.dto.MasterySegmentDto
 import com.learnian.stats.data.dto.MasterySummaryDto
@@ -12,13 +11,10 @@ import com.learnian.stats.data.dto.StreakSummaryDto
 import com.learnian.stats.data.dto.VocabularySummaryDto
 import com.learnian.stats.data.dto.WeeklyActivityDto
 import com.learnian.stats.domain.model.AccuracySummary
-import com.learnian.stats.domain.model.DailyGoalSummary
 import com.learnian.stats.domain.model.DayActivity
-import com.learnian.stats.domain.model.LearningMomentum
 import com.learnian.stats.domain.model.MasterySegment
 import com.learnian.stats.domain.model.MasterySummary
 import com.learnian.stats.domain.model.MasteryTier
-import com.learnian.stats.domain.model.MemorySecurity
 import com.learnian.stats.domain.model.MemorySummary
 import com.learnian.stats.domain.model.StabilitySummary
 import com.learnian.stats.domain.model.StatsDashboard
@@ -29,144 +25,144 @@ import com.learnian.stats.domain.model.WeeklyActivitySummary
 import kotlin.math.roundToInt
 
 /**
- * Maps the wire snapshot into the domain model.
- *
- * Returns null when a section the screen cannot render without is missing, which lets
- * the repository fall back to the bundled catalog instead of showing an empty tab.
+ * Maps the `GET stats/dashboard` wire snapshot onto the domain model without
+ * fabricating placeholder numbers for absent/null measurements.
  */
-fun StatsDashboardDto.toDomain(): StatsDashboard? {
-    val memoryDto = memory ?: return null
-    val vocabularyDto = vocabulary ?: return null
-    val accuracyDto = accuracy ?: return null
-    val streakDto = streak ?: return null
-    val weeklyDto = weeklyActivity ?: return null
-    val masteryDto = mastery ?: return null
-    val stabilityDto = stability ?: return null
-    val goalDto = dailyGoal ?: return null
-
-    val days = weeklyDto.days.mapNotNull { it.toDomain() }
-    if (days.isEmpty()) return null
-
-    val segments = masteryDto.segments
-        .mapNotNull { it.toDomain() }
-        .sortedBy { it.tier.ordinal }
-    if (segments.isEmpty()) return null
-
-    return StatsDashboard(
-        memory = memoryDto.toDomain(),
-        vocabulary = vocabularyDto.toDomain(),
-        accuracy = AccuracySummary(
-            // A measured value stays measured; the UI renders 0 for "not yet
-            // measured" instead of inventing an accuracy the server never sent.
-            correctPercent = accuracyDto.correctPercent ?: 0,
-            targetPercent = accuracyDto.targetPercent,
-        ),
-        streak = streakDto.toDomain(),
-        weeklyActivity = weeklyDto.toDomain(days = days),
-        mastery = MasterySummary(
-            totalWords = masteryDto.totalWords,
-            segments = segments,
-        ),
-        stability = stabilityDto.toDomain(),
-        dailyGoal = goalDto.toDomain(),
-    )
-}
+fun StatsDashboardDto.toDomain(): StatsDashboard = StatsDashboard(
+    memory = memory.toDomain(),
+    vocabulary = vocabulary.toDomain(),
+    accuracy = accuracy.toDomain(),
+    streak = streak.toDomain(),
+    weeklyActivity = weeklyActivity.toDomain(),
+    mastery = mastery.toDomain(),
+    stability = stability.toDomain(),
+)
 
 private fun MemorySummaryDto.toDomain() = MemorySummary(
-    promotedThisWeek = promotedThisWeek,
-    momentum = momentum.toMomentum(),
+    studiedWords = studiedWords.coerceAtLeast(0),
+    promotedThisWeek = promotedThisWeek.coerceAtLeast(0),
 )
 
 private fun VocabularySummaryDto.toDomain() = VocabularySummary(
-    totalWords = totalWords,
-    addedThisWeek = addedThisWeek,
-    masteredWords = masteredWords,
-    masteredPercent = masteredPercent ?: 0,
+    totalWords = totalWords.coerceAtLeast(0),
+    addedThisWeek = addedThisWeek.coerceAtLeast(0),
+    masteredWords = masteredWords.coerceAtLeast(0),
+    masteredPercent = masteredPercent?.coerceIn(0, 100),
+)
+
+private fun AccuracySummaryDto.toDomain() = AccuracySummary(
+    answered = answered.coerceAtLeast(0),
+    correct = correct.coerceAtLeast(0),
+    correctPercent = correctPercent?.coerceIn(0, 100),
 )
 
 private fun StreakSummaryDto.toDomain() = StreakSummary(
-    currentDays = currentDays,
-    recordDays = recordDays,
+    currentDays = currentDays.coerceAtLeast(0),
+    recordDays = recordDays.coerceAtLeast(0),
 )
 
-private fun WeeklyActivityDto.toDomain(days: List<DayActivity>) = WeeklyActivitySummary(
-    totalMinutes = totalMinutes,
-    averageMinutes = averageMinutes?.roundToInt() ?: 0,
-    days = days,
-)
+private fun WeeklyActivityDto.toDomain(): WeeklyActivitySummary {
+    val lastIndex = days.lastIndex
+    val mappedDays = days.mapIndexedNotNull { index, item ->
+        item.toDomain(isToday = index == lastIndex)
+    }
+    return WeeklyActivitySummary(
+        totalReviews = totalReviews.coerceAtLeast(0),
+        totalMinutes = totalMinutes.coerceAtLeast(0),
+        averageMinutes = averageMinutes?.coerceAtLeast(0.0),
+        days = mappedDays,
+    )
+}
 
-private fun DayActivityDto.toDomain(): DayActivity? {
-    val weekday = day.toWeekday() ?: return null
+private fun DayActivityDto.toDomain(isToday: Boolean): DayActivity? {
+    val weekday = parseWeekday(day) ?: return null
     return DayActivity(
         day = weekday,
-        minutes = minutes,
+        reviews = reviews.coerceAtLeast(0),
+        minutes = minutes.coerceAtLeast(0),
         isToday = isToday,
     )
 }
 
-private fun MasterySegmentDto.toDomain(): MasterySegment? {
-    val masteryTier = tier.toMasteryTier() ?: return null
+private fun MasterySummaryDto.toDomain(): MasterySummary {
+    val safeTotal = totalWords.coerceAtLeast(0)
+    val mappedSegments = segments
+        .mapNotNull { it.toDomain(totalWords = safeTotal) }
+        .sortedBy { it.tier.ordinal }
+    return MasterySummary(
+        totalWords = safeTotal,
+        segments = mappedSegments,
+    )
+}
+
+private fun MasterySegmentDto.toDomain(totalWords: Int): MasterySegment? {
+    val tier = key.toMasteryTier() ?: return null
+    val safeCount = count.coerceAtLeast(0)
+    val percent = if (totalWords > 0) {
+        ((safeCount * 100f) / totalWords).roundToInt().coerceIn(0, 100)
+    } else {
+        0
+    }
     return MasterySegment(
-        tier = masteryTier,
-        count = count,
+        tier = tier,
+        count = safeCount,
         percent = percent,
     )
 }
 
 private fun StabilitySummaryDto.toDomain() = StabilitySummary(
-    retrievabilityPercent = retrievabilityPercent ?: 0f,
-    stabilityDays = stabilityDays ?: 0f,
-    stabilityTargetDays = stabilityTargetDays,
-    security = security.toSecurity(),
+    retrievabilityPercent = retrievabilityPercent?.coerceIn(0, 100),
+    stabilityDays = stabilityDays?.coerceAtLeast(0f),
 )
 
-private fun DailyGoalDto.toDomain() = DailyGoalSummary(
-    isAchieved = isAchieved,
-    queuedNewCards = queuedNewCards,
-    progressPercent = progressPercent,
-)
-
-private fun String?.toMomentum(): LearningMomentum = when (this?.lowercase()) {
-    MOMENTUM_EXCELLENT -> LearningMomentum.EXCELLENT
-    MOMENTUM_SLOW -> LearningMomentum.SLOW
-    else -> LearningMomentum.GOOD
-}
-
-private fun String?.toWeekday(): Weekday? = when (this?.lowercase()) {
-    DAY_SAT -> Weekday.SAT
-    DAY_SUN -> Weekday.SUN
-    DAY_MON -> Weekday.MON
-    DAY_TUE -> Weekday.TUE
-    DAY_WED -> Weekday.WED
-    DAY_THU -> Weekday.THU
-    DAY_FRI -> Weekday.FRI
-    else -> null
-}
-
-private fun String?.toMasteryTier(): MasteryTier? = when (this?.lowercase()) {
+private fun String.toMasteryTier(): MasteryTier? = when (lowercase()) {
     TIER_MASTERED -> MasteryTier.MASTERED
     TIER_REVIEWING -> MasteryTier.REVIEWING
+    TIER_LEARNING -> MasteryTier.LEARNING
     TIER_NEW -> MasteryTier.NEW
     else -> null
 }
 
-private fun String?.toSecurity(): MemorySecurity = when (this?.lowercase()) {
-    SECURITY_SECURE -> MemorySecurity.SECURE
-    SECURITY_AT_RISK -> MemorySecurity.AT_RISK
-    else -> MemorySecurity.MODERATE
+/**
+ * Resolves either an ISO-8601 date (`YYYY-MM-DD`) returned by the backend or a
+ * short English weekday name into [Weekday] using Sakamoto's algorithm.
+ */
+internal fun parseWeekday(raw: String): Weekday? {
+    val trimmed = raw.trim()
+    when (trimmed.lowercase()) {
+        "sat" -> return Weekday.SAT
+        "sun" -> return Weekday.SUN
+        "mon" -> return Weekday.MON
+        "tue" -> return Weekday.TUE
+        "wed" -> return Weekday.WED
+        "thu" -> return Weekday.THU
+        "fri" -> return Weekday.FRI
+    }
+
+    val parts = trimmed.split('-')
+    if (parts.size != 3) return null
+    val year = parts[0].toIntOrNull() ?: return null
+    val month = parts[1].toIntOrNull()?.takeIf { it in 1..12 } ?: return null
+    val dayOfMonth = parts[2].toIntOrNull()?.takeIf { it in 1..31 } ?: return null
+
+    // Sakamoto's algorithm: 0 = Sunday, 1 = Monday, ..., 6 = Saturday
+    val y = if (month < 3) year - 1 else year
+    val dayOfWeek = (y + y / 4 - y / 100 + y / 400 + MONTH_OFFSETS[month - 1] + dayOfMonth) % 7
+    return when (dayOfWeek) {
+        0 -> Weekday.SUN
+        1 -> Weekday.MON
+        2 -> Weekday.TUE
+        3 -> Weekday.WED
+        4 -> Weekday.THU
+        5 -> Weekday.FRI
+        6 -> Weekday.SAT
+        else -> null
+    }
 }
 
-private const val MOMENTUM_EXCELLENT = "excellent"
-private const val MOMENTUM_SLOW = "slow"
-private const val DAY_SAT = "sat"
-private const val DAY_SUN = "sun"
-private const val DAY_MON = "mon"
-private const val DAY_TUE = "tue"
-private const val DAY_WED = "wed"
-private const val DAY_THU = "thu"
-private const val DAY_FRI = "fri"
+private val MONTH_OFFSETS = intArrayOf(0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4)
+
 private const val TIER_MASTERED = "mastered"
 private const val TIER_REVIEWING = "reviewing"
+private const val TIER_LEARNING = "learning"
 private const val TIER_NEW = "new"
-private const val SECURITY_SECURE = "secure"
-private const val SECURITY_AT_RISK = "at_risk"

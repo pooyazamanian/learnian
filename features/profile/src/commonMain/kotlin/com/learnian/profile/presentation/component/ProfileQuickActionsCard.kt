@@ -22,6 +22,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.learnian.core.system.app.AppVersionInfo
+import com.learnian.core.system.app.rememberAppVersionInfo
 import com.learnian.core.ui.component.card.ClayCard
 import com.learnian.core.ui.component.icon.BaseIcon
 import com.learnian.core.ui.modifiers.clayPressable
@@ -34,28 +36,41 @@ import com.learnian.core.view.resources.ic_chevron_right
 import com.learnian.core.view.resources.ic_cloud_sync
 import com.learnian.core.view.resources.ic_headset_support
 import com.learnian.core.view.resources.ic_update_check
-import com.learnian.core.view.resources.profile_check_update_status
 import com.learnian.core.view.resources.profile_check_update_title
-import com.learnian.core.view.resources.profile_cloud_sync_status
 import com.learnian.core.view.resources.profile_cloud_sync_title
 import com.learnian.core.view.resources.profile_support_title
+import com.learnian.core.view.resources.profile_sync_done
+import com.learnian.core.view.resources.profile_sync_in_progress
+import com.learnian.core.view.resources.profile_sync_tap
+import com.learnian.core.view.resources.profile_version_short_format
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
  * Quick Actions & Services Card inside the Profile section.
  *
- * Displays:
- * 1. Cloud Vocabulary Sync with status (e.g. "Just now" / "لحظاتی پیش").
- * 2. Voice Guide & Support.
+ * Displays live sync state, support info action, and real host app version.
  */
 @Composable
 fun ProfileQuickActionsCard(
+    isSyncing: Boolean,
+    isSynced: Boolean,
+    onCloudSyncClick: () -> Unit,
+    onSupportClick: () -> Unit,
+    onCheckUpdateClick: () -> Unit,
     modifier: Modifier = Modifier,
-    onCloudSyncClick: () -> Unit = {},
-    onSupportClick: () -> Unit = {},
-    onCheckUpdateClick: () -> Unit = {},
+    appVersionInfo: AppVersionInfo = rememberAppVersionInfo(),
 ) {
     val dividerColor = ClayTheme.colors.surfaceSunken.copy(alpha = 0.5f)
+    val syncStatus = when {
+        isSyncing -> stringResource(Res.string.profile_sync_in_progress)
+        isSynced -> stringResource(Res.string.profile_sync_done)
+        else -> stringResource(Res.string.profile_sync_tap)
+    }
+    val versionStatus = stringResource(
+        Res.string.profile_version_short_format,
+        appVersionInfo.versionName,
+    )
 
     ClayCard(
         modifier = modifier.fillMaxWidth(),
@@ -66,10 +81,9 @@ fun ProfileQuickActionsCard(
                 .fillMaxWidth()
                 .padding(vertical = 4.dp),
         ) {
-            // ---------------- 1. Cloud Vocabulary Sync ----------------
             ProfileQuickActionItem(
                 title = stringResource(Res.string.profile_cloud_sync_title),
-                status = stringResource(Res.string.profile_cloud_sync_status),
+                status = syncStatus,
                 iconResource = Res.drawable.ic_cloud_sync,
                 iconTint = ClayTheme.colors.primary,
                 badgeBackground = ClayTheme.colors.primaryContainer,
@@ -82,7 +96,6 @@ fun ProfileQuickActionsCard(
                 modifier = Modifier.padding(horizontal = 4.dp),
             )
 
-            // ---------------- 2. Voice Guide & Support ----------------
             ProfileQuickActionItem(
                 title = stringResource(Res.string.profile_support_title),
                 status = null,
@@ -98,10 +111,9 @@ fun ProfileQuickActionsCard(
                 modifier = Modifier.padding(horizontal = 4.dp),
             )
 
-            // ---------------- 3. Check for Updates ----------------
             ProfileQuickActionItem(
                 title = stringResource(Res.string.profile_check_update_title),
-                status = stringResource(Res.string.profile_check_update_status),
+                status = versionStatus,
                 iconResource = Res.drawable.ic_update_check,
                 iconTint = ClayTheme.colors.tertiary,
                 badgeBackground = ClayTheme.colors.tertiaryContainer,
@@ -115,7 +127,7 @@ fun ProfileQuickActionsCard(
 private fun ProfileQuickActionItem(
     title: String,
     status: String?,
-    iconResource: org.jetbrains.compose.resources.DrawableResource,
+    iconResource: DrawableResource,
     iconTint: Color,
     badgeBackground: Color,
     onClick: () -> Unit,
@@ -135,7 +147,6 @@ private fun ProfileQuickActionItem(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             modifier = Modifier.weight(1f),
         ) {
-            // Rounded 3D Tinted Icon Badge
             Box(
                 modifier = Modifier
                     .size(44.dp)
@@ -150,7 +161,6 @@ private fun ProfileQuickActionItem(
                 )
             }
 
-            // Title and Optional Status
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -179,7 +189,6 @@ private fun ProfileQuickActionItem(
 
         val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
 
-        // Forward Navigation Chevron (points left in RTL, points right in LTR)
         BaseIcon(
             resource = if (isRtl) Res.drawable.ic_chevron_left else Res.drawable.ic_chevron_right,
             contentDescription = null,

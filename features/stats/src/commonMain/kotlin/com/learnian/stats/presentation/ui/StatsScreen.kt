@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -22,26 +23,24 @@ import com.learnian.core.ui.component.shimmer.ShimmerBox
 import com.learnian.core.ui.component.shimmer.ShimmerCard
 import com.learnian.core.ui.component.shimmer.ShimmerCircle
 import com.learnian.core.ui.component.shimmer.rememberShimmerBrush
+import com.learnian.core.ui.component.toast.ClayToastType
 import com.learnian.core.ui.component.toast.rememberClayToastHostState
 import com.learnian.core.ui.theme.AppPaddings
 import com.learnian.core.ui.theme.Spacing
-import com.learnian.stats.presentation.component.StatsDailyGoalBanner
 import com.learnian.stats.presentation.component.StatsMasteryCard
 import com.learnian.stats.presentation.component.StatsMemoryCard
 import com.learnian.stats.presentation.component.StatsMetricsSection
 import com.learnian.stats.presentation.component.StatsStabilityCard
 import com.learnian.stats.presentation.component.StatsWeeklyActivityCard
+import com.learnian.stats.presentation.mvi.StatsEffect
 import com.learnian.stats.presentation.mvi.StatsIntent
 import com.learnian.stats.presentation.viewmodel.StatsViewModel
 import com.learnian.ui.base.BaseScreen
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
- * Stats tab: memory status, four metric cards, weekly activity, mastery split, stability
- * and the daily goal banner — in that order, all driven by one server snapshot.
- *
- * The global top bar and bottom navigation are provided by the host scaffold, so this
- * screen only scrolls inside the content inset it receives.
+ * Stats tab: memory status, four metric cards, weekly activity, mastery split and stability
+ * — all driven by one live `GET stats/dashboard` snapshot.
  */
 @Composable
 fun StatsScreen(
@@ -54,6 +53,16 @@ fun StatsScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val toastHostState = rememberClayToastHostState()
+
+    LaunchedEffect(Unit) {
+        viewModel.effect.collect { effect ->
+            when (effect) {
+                is StatsEffect.ShowMessage -> {
+                    toastHostState.showToast(message = effect.text, type = ClayToastType.Info)
+                }
+            }
+        }
+    }
 
     BaseScreen(
         state = uiState,
@@ -95,11 +104,6 @@ fun StatsScreen(
 
             StatsStabilityCard(
                 stability = dashboard.stability,
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            StatsDailyGoalBanner(
-                goal = dashboard.dailyGoal,
                 modifier = Modifier.fillMaxWidth(),
             )
 

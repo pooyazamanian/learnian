@@ -32,20 +32,46 @@ import com.learnian.core.view.resources.Res
 import com.learnian.core.view.resources.ic_chevron_left
 import com.learnian.core.view.resources.ic_chevron_right
 import com.learnian.core.view.resources.ic_pro_badge_doc
+import com.learnian.core.view.resources.profile_plan_active_format
+import com.learnian.core.view.resources.profile_plan_expires_format
 import com.learnian.core.view.resources.profile_pro_card_btn
 import com.learnian.core.view.resources.profile_pro_card_desc
 import com.learnian.core.view.resources.profile_pro_card_title
+import com.learnian.profile.domain.model.UserPlan
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Claymorphic Pro Subscription Banner Card.
+ * Dynamic Subscription & Promo Banner Card.
+ *
+ * Reflects the caller's real [UserPlan] from `GET users/me`: shows active plan +
+ * expiration date when paid, or the upgrade / referral / discount CTA when on Free.
  */
 @Composable
 fun ProfileProBannerCard(
+    plan: UserPlan?,
+    onManagePlanClick: () -> Unit,
     modifier: Modifier = Modifier,
-    onUpgradeClick: () -> Unit = {},
 ) {
-    val cardBackground = ClayTheme.colors.primaryContainer
+    val isPaid = plan?.isPaid == true
+    val cardBackground = if (isPaid) {
+        ClayTheme.colors.secondaryContainer
+    } else {
+        ClayTheme.colors.primaryContainer
+    }
+    val accentColor = if (isPaid) ClayTheme.colors.secondary else ClayTheme.colors.primary
+
+    val titleText = if (isPaid && plan != null) {
+        stringResource(Res.string.profile_plan_active_format, plan.name)
+    } else {
+        stringResource(Res.string.profile_pro_card_title)
+    }
+
+    val descText = if (isPaid && !plan?.expiresAt.isNullOrBlank()) {
+        val dateOnly = plan!!.expiresAt!!.substringBefore('T')
+        stringResource(Res.string.profile_plan_expires_format, dateOnly)
+    } else {
+        stringResource(Res.string.profile_pro_card_desc)
+    }
 
     ClayCard(
         modifier = modifier.fillMaxWidth(),
@@ -59,7 +85,6 @@ fun ProfileProBannerCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            // Right Section (in RTL): Title, Description, and CTA Button
             Column(
                 modifier = Modifier
                     .weight(1f)
@@ -67,16 +92,16 @@ fun ProfileProBannerCard(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
-                    text = stringResource(Res.string.profile_pro_card_title),
+                    text = titleText,
                     style = AppTypography.titleLarge.copy(
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 17.sp,
                     ),
-                    color = ClayTheme.colors.primary,
+                    color = accentColor,
                 )
 
                 Text(
-                    text = stringResource(Res.string.profile_pro_card_desc),
+                    text = descText,
                     style = AppTypography.bodySmall.copy(
                         fontSize = 12.sp,
                         lineHeight = 18.sp,
@@ -89,7 +114,7 @@ fun ProfileProBannerCard(
                 val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
 
                 ClayButton(
-                    onClick = onUpgradeClick,
+                    onClick = onManagePlanClick,
                     variant = ClayButtonVariant.Primary,
                     cornerRadius = AppCorners.Pill,
                     modifier = Modifier.fillMaxWidth(0.92f),
@@ -135,14 +160,13 @@ fun ProfileProBannerCard(
                 }
             }
 
-            // Left Section (in RTL): 3D Document Illustration with Sparkles
             Box(
                 modifier = Modifier.size(80.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 BaseImage(
                     resource = Res.drawable.ic_pro_badge_doc,
-                    contentDescription = stringResource(Res.string.profile_pro_card_title),
+                    contentDescription = titleText,
                     modifier = Modifier.size(76.dp),
                 )
             }

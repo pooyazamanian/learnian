@@ -22,12 +22,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -47,7 +47,6 @@ import com.learnian.core.ui.theme.AppCorners
 import com.learnian.core.ui.theme.AppPaddings
 import com.learnian.core.ui.theme.AppTypography
 import com.learnian.core.ui.theme.ClayTheme
-import com.learnian.core.ui.theme.Spacing
 import com.learnian.core.view.resources.Res
 import com.learnian.core.view.resources.home_owl_retention_label
 import com.learnian.core.view.resources.home_owl_title
@@ -80,7 +79,6 @@ class RightArrowSpeechBubbleShape(
             lineTo(bodyRight - r, 0f)
             quadraticTo(bodyRight, 0f, bodyRight, r)
 
-            // Arrow pointing right toward the owl
             lineTo(bodyRight, centerY - ah / 2f)
             lineTo(size.width, centerY)
             lineTo(bodyRight, centerY + ah / 2f)
@@ -102,17 +100,15 @@ class RightArrowSpeechBubbleShape(
 /**
  * Learnyan Wise Owl Coach Card (جغد دانا لرنیان).
  *
- * Implements:
- * - Left side: Curvaceous, spherical white speech bubble with an integrated pointer arrow
- *   facing the owl, highlighting golden words, time, and retention badge.
- * - Right side: Soft lavender mascot container with centered title and a large, centered owl mascot image.
+ * Driven purely by measured queue counts (`dueCount`, `newWordsCount`) and
+ * measured `retentionRate` (omitted when null before the first recorded review).
  */
 @Composable
 fun HomeOwlCoachCard(
     dueCount: Int,
-    estimatedMinutes: Int,
+    newWordsCount: Int,
+    retentionRate: Int?,
     modifier: Modifier = Modifier,
-    retentionRate: Int = 94,
     onClick: (() -> Unit)? = null,
 ) {
     val bubbleShape = RightArrowSpeechBubbleShape(
@@ -122,6 +118,7 @@ fun HomeOwlCoachCard(
     )
 
     val currentDirection = LocalLayoutDirection.current
+    val highlightColor = ClayTheme.colors.primary
 
     ClayCard(
         modifier = modifier.fillMaxWidth(),
@@ -131,7 +128,6 @@ fun HomeOwlCoachCard(
         shadowColor = ClayTheme.colors.shadowOuter,
         onClick = onClick,
     ) {
-        // Enforce LTR positioning for Speech Bubble on Left, Owl on Right, while respecting content text direction
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Row(
                 modifier = Modifier
@@ -140,7 +136,7 @@ fun HomeOwlCoachCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                // 1. Curvaceous White Speech Bubble with Arrow on the Right
+                // 1. Speech Bubble with Arrow on the Right
                 Box(
                     modifier = Modifier
                         .weight(1f)
@@ -160,63 +156,21 @@ fun HomeOwlCoachCard(
                         )
                         .padding(start = 14.dp, end = 14.dp + 9.dp, top = 14.dp, bottom = 14.dp),
                 ) {
-                    // Restore natural RTL / LTR layout direction for speech content
                     CompositionLocalProvider(LocalLayoutDirection provides currentDirection) {
                         Column(
                             modifier = Modifier.fillMaxSize(),
                             verticalArrangement = Arrangement.SpaceBetween,
                         ) {
-                            // Coach Speech Text with Highlights
-                            val isPersian = currentDirection == LayoutDirection.Rtl
-                            val speechText = if (isPersian) {
-                                buildAnnotatedString {
-                                    append("«امروز ")
-                                    withStyle(
-                                        SpanStyle(
-                                            color = ClayTheme.colors.primary,
-                                            fontWeight = FontWeight.Black,
-                                            fontSize = 14.sp,
-                                        )
-                                    ) {
-                                        append("$dueCount لغت طلایی")
-                                    }
-                                    append(" در آستانه فراموشی داری! فقط ")
-                                    withStyle(
-                                        SpanStyle(
-                                            color = ClayTheme.colors.primary,
-                                            fontWeight = FontWeight.Black,
-                                            fontSize = 14.sp,
-                                        )
-                                    ) {
-                                        append("$estimatedMinutes دقیقه")
-                                    }
-                                    append(" زمان می‌بره تا تثبیت بشن»")
-                                }
-                            } else {
-                                buildAnnotatedString {
-                                    append("Today you have ")
-                                    withStyle(
-                                        SpanStyle(
-                                            color = ClayTheme.colors.primary,
-                                            fontWeight = FontWeight.Black,
-                                            fontSize = 14.sp,
-                                        )
-                                    ) {
-                                        append("$dueCount golden words")
-                                    }
-                                    append(" near forgetting! It only takes ")
-                                    withStyle(
-                                        SpanStyle(
-                                            color = ClayTheme.colors.primary,
-                                            fontWeight = FontWeight.Black,
-                                            fontSize = 14.sp,
-                                        )
-                                    ) {
-                                        append("$estimatedMinutes min")
-                                    }
-                                    append(" to consolidate them")
-                                }
-                            }
+                            val speechText = buildCoachSpeech(
+                                isPersian = currentDirection == LayoutDirection.Rtl,
+                                dueCount = dueCount,
+                                newWordsCount = newWordsCount,
+                                highlightStyle = SpanStyle(
+                                    color = highlightColor,
+                                    fontWeight = FontWeight.Black,
+                                    fontSize = 14.sp,
+                                ),
+                            )
 
                             Text(
                                 text = speechText,
@@ -228,30 +182,31 @@ fun HomeOwlCoachCard(
                                 color = ClayTheme.colors.textPrimary,
                             )
 
-                            Spacer(modifier = Modifier.height(10.dp))
+                            if (retentionRate != null) {
+                                Spacer(modifier = Modifier.height(10.dp))
 
-                            // Footer: Retention Rate Label + Mint Pill Chip
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                            ) {
-                                ClayStatusChip(
-                                    text = "$retentionRate%",
-                                    style = ClayChipStyle.Resting,
-                                    textColor = ClayTheme.colors.secondary,
-                                    backgroundColor = ClayTheme.colors.secondaryContainer,
-                                    borderColor = ClayTheme.colors.secondary.copy(alpha = 0.25f),
-                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                ) {
+                                    ClayStatusChip(
+                                        text = "$retentionRate%",
+                                        style = ClayChipStyle.Resting,
+                                        textColor = ClayTheme.colors.secondary,
+                                        backgroundColor = ClayTheme.colors.secondaryContainer,
+                                        borderColor = ClayTheme.colors.secondary.copy(alpha = 0.25f),
+                                    )
 
-                                Text(
-                                    text = stringResource(Res.string.home_owl_retention_label),
-                                    style = AppTypography.bodySmall.copy(
-                                        fontWeight = FontWeight.Medium,
-                                        fontSize = 11.5.sp,
-                                    ),
-                                    color = ClayTheme.colors.textSecondary,
-                                )
+                                    Text(
+                                        text = stringResource(Res.string.home_owl_retention_label),
+                                        style = AppTypography.bodySmall.copy(
+                                            fontWeight = FontWeight.Medium,
+                                            fontSize = 11.5.sp,
+                                        ),
+                                        color = ClayTheme.colors.textSecondary,
+                                    )
+                                }
                             }
                         }
                     }
@@ -281,7 +236,6 @@ fun HomeOwlCoachCard(
                         maxLines = 1,
                     )
 
-                    // Large, centered owl image
                     Box(
                         modifier = Modifier
                             .weight(1f)
@@ -295,6 +249,51 @@ fun HomeOwlCoachCard(
                         )
                     }
                 }
+            }
+        }
+    }
+}
+
+private fun buildCoachSpeech(
+    isPersian: Boolean,
+    dueCount: Int,
+    newWordsCount: Int,
+    highlightStyle: SpanStyle,
+): AnnotatedString = buildAnnotatedString {
+    if (isPersian) {
+        when {
+            dueCount > 0 -> {
+                append("«امروز ")
+                withStyle(highlightStyle) { append("$dueCount لغت") }
+                append(" در نوبت مرور داری! همین حالا مرور رو شروع کن تا در حافظه تثبیت بشن»")
+            }
+
+            newWordsCount > 0 -> {
+                append("«مرورهای امروزت انجام شده! ")
+                withStyle(highlightStyle) { append("$newWordsCount واژه جدید") }
+                append(" آماده یادگیری داری»")
+            }
+
+            else -> {
+                append("«همه مرورها و واژه‌های امروزت انجام شده! برای شروع بسته جدید، به تب آموزش سر بزن»")
+            }
+        }
+    } else {
+        when {
+            dueCount > 0 -> {
+                append("Today you have ")
+                withStyle(highlightStyle) { append("$dueCount words") }
+                append(" due for review! Start now to keep them fresh in memory.")
+            }
+
+            newWordsCount > 0 -> {
+                append("All due reviews are done! You have ")
+                withStyle(highlightStyle) { append("$newWordsCount new words") }
+                append(" ready to learn.")
+            }
+
+            else -> {
+                append("You're all caught up for today! Activate a word pack to learn more.")
             }
         }
     }

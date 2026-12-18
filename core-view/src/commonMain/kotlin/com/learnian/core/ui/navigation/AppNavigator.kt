@@ -69,8 +69,10 @@ class AppNavigator(private val controller: NavController<AppRoute>) {
     // Pushed feature screens
     // ------------------------------------------------------------------
 
-    /** Opens a review session for [wordId]. */
-    fun toWordReview(wordId: String) = navigateTo(AppRoute.WordReview(wordId))
+    /**
+     * Opens the daily review session, or one word when [wordId] is given.
+     */
+    fun toWordReview(wordId: String? = null) = navigateTo(AppRoute.WordReview(wordId))
 
     /** Opens the in-depth detail of [wordId]. */
     fun toWordDetail(wordId: String) = navigateTo(AppRoute.WordDetail(wordId))

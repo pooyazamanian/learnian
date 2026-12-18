@@ -4,25 +4,15 @@ import com.learnian.home.data.dto.HomeDashboardDto
 import com.learnian.home.domain.model.HomeDashboard
 
 /**
- * Maps the wire snapshot onto the domain model.
- *
- * Every field is optional on the wire and defaults to a neutral value, so a
- * section the server omits simply renders empty instead of showing a fake
- * number. The server owns the real figures.
+ * Maps the `GET home/dashboard` wire snapshot onto the domain model without
+ * fabricating placeholder numbers for absent/null measurements.
  */
-fun HomeDashboardDto.toDomain(): HomeDashboard {
-    return HomeDashboard(
-        userName = userName.orEmpty(),
-        streakDays = streakDays ?: 0,
-        dueReviewsCount = dueReviewsCount ?: 0,
-        xpPoints = xpPoints ?: 0,
-        currentLevel = currentLevel ?: 1,
-        targetLevelXp = targetLevelXp ?: 0,
-        userLevel = userLevel.orEmpty(),
-        newWordsCount = newWordsCount ?: 0,
-        dailyGoalCompleted = dailyGoalCompleted ?: 0,
-        dailyGoalTarget = dailyGoalTarget ?: 0,
-        retentionRate = retentionRate ?: 0,
-        estimatedReviewMinutes = estimatedReviewMinutes ?: 0,
-    )
-}
+fun HomeDashboardDto.toDomain(): HomeDashboard = HomeDashboard(
+    userName = userName?.takeIf { it.isNotBlank() },
+    levelLabel = levelLabel?.takeIf { it.isNotBlank() },
+    streakDays = streakDays.coerceAtLeast(0),
+    reviewsToday = reviewsToday.coerceAtLeast(0),
+    dueReviewsCount = dueReviewsCount.coerceAtLeast(0),
+    newWordsCount = newWordsCount.coerceAtLeast(0),
+    retentionRate = retentionRate?.coerceIn(0, 100),
+)

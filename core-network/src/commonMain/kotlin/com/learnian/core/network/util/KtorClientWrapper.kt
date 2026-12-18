@@ -6,6 +6,7 @@ import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.headers
 import io.ktor.client.request.parameter
+import io.ktor.client.request.patch
 import io.ktor.client.request.post
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
@@ -57,6 +58,24 @@ class KtorClientWrapper(val client: HttpClient) {
         headers: Map<String, String> = emptyMap()
     ): Result<T> = safeApiCall {
         client.put(urlString) {
+            contentType(ContentType.Application.Json)
+            headers {
+                headers.forEach { (key, value) -> append(key, value) }
+            }
+            params.forEach { (key, value) ->
+                value?.let { parameter(key, it) }
+            }
+            body?.let { setBody(it) }
+        }.answeredBody()
+    }
+
+    suspend inline fun <reified T> patch(
+        urlString: String,
+        body: Any? = null,
+        params: Map<String, Any?> = emptyMap(),
+        headers: Map<String, String> = emptyMap()
+    ): Result<T> = safeApiCall {
+        client.patch(urlString) {
             contentType(ContentType.Application.Json)
             headers {
                 headers.forEach { (key, value) -> append(key, value) }

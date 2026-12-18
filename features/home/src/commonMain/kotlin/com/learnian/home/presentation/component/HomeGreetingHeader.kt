@@ -14,7 +14,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -27,13 +26,11 @@ import com.learnian.core.ui.theme.AppCorners
 import com.learnian.core.ui.theme.AppPaddings
 import com.learnian.core.ui.theme.AppTypography
 import com.learnian.core.ui.theme.ClayTheme
-import com.learnian.core.ui.theme.Spacing
 import com.learnian.core.view.resources.Res
 import com.learnian.core.view.resources.fire
 import com.learnian.core.view.resources.home_greeting_format
 import com.learnian.core.view.resources.home_greeting_guest
 import com.learnian.core.view.resources.home_streak_continuous
-import com.learnian.core.view.resources.home_user_level_default
 import com.learnian.core.view.resources.streak_days_format
 import org.jetbrains.compose.resources.stringResource
 
@@ -42,21 +39,20 @@ import org.jetbrains.compose.resources.stringResource
  *
  * Displays:
  * - Start (Right in RTL): User Avatar with initials and active green status dot,
- *   greeting "سلام {userName}! 👋", and vocab/proficiency level.
- * - End (Left in RTL): Continuous streak chip with fire icon, streak count, and subtitle.
+ *   greeting, and CEFR level (when set on the user's profile).
+ * - End (Left in RTL): Continuous streak chip with fire icon and streak count.
  */
 @Composable
 fun HomeGreetingHeader(
-    userName: String,
+    userName: String?,
     streakDays: Int,
     modifier: Modifier = Modifier,
-    userLevel: String = stringResource(Res.string.home_user_level_default),
+    levelLabel: String? = null,
     onStreakClick: (() -> Unit)? = null,
     onAvatarClick: (() -> Unit)? = null,
 ) {
-    // The server owns the name; until it arrives a neutral localized placeholder
-    // keeps the greeting readable instead of an empty "!".
-    val displayName = userName.ifBlank { stringResource(Res.string.home_greeting_guest) }
+    val displayName = userName?.takeIf { it.isNotBlank() }
+        ?: stringResource(Res.string.home_greeting_guest)
 
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -68,7 +64,6 @@ fun HomeGreetingHeader(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            // Circular Avatar with Green Status Indicator
             Box(
                 modifier = Modifier.size(54.dp),
                 contentAlignment = Alignment.Center,
@@ -95,7 +90,6 @@ fun HomeGreetingHeader(
                     )
                 }
 
-                // Active Green Online Status Dot
                 Box(
                     modifier = Modifier
                         .size(13.dp)
@@ -105,7 +99,6 @@ fun HomeGreetingHeader(
                 )
             }
 
-            // User Greeting & Subtitle
             Column(
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
@@ -118,14 +111,16 @@ fun HomeGreetingHeader(
                     color = ClayTheme.colors.textPrimary,
                 )
 
-                Text(
-                    text = userLevel,
-                    style = AppTypography.bodySmall.copy(
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp,
-                    ),
-                    color = ClayTheme.colors.primary,
-                )
+                if (!levelLabel.isNullOrBlank()) {
+                    Text(
+                        text = levelLabel,
+                        style = AppTypography.bodySmall.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp,
+                        ),
+                        color = ClayTheme.colors.primary,
+                    )
+                }
             }
         }
 
@@ -146,7 +141,6 @@ fun HomeGreetingHeader(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                // Streak Text Column
                 Column(
                     horizontalAlignment = Alignment.Start,
                 ) {
@@ -169,7 +163,6 @@ fun HomeGreetingHeader(
                     )
                 }
 
-                // Fire Flame Icon
                 BaseImage(
                     resource = Res.drawable.fire,
                     contentDescription = "استریک",

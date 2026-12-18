@@ -28,6 +28,8 @@ data class WordReviewData(
     val reviewProgress: ReviewProgressInfo,
     val fsrsIntervals: FsrsIntervals,
     val isBookmarked: Boolean = false,
+    /** The meaning this page describes; a grade is sent against it. */
+    val senseId: String? = null,
 )
 
 @Serializable

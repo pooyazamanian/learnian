@@ -318,6 +318,8 @@
     <string name="review_error_load">Could not load this word. Check your connection and try again.</string>
     <string name="review_error_rate">Could not save your rating. Please try again.</string>
     <string name="review_error_bookmark">Could not update the bookmark. Please try again.</string>
+    <string name="review_session_empty">No words are due right now.</string>
+    <string name="review_session_done">Today's review is finished.</string>
 
     <!-- Quiz Feature Strings -->
     <string name="quiz_title">Vocabulary Quiz</string>

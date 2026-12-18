@@ -61,6 +61,35 @@
     <string name="profile_progress_to_level">Progress to Level %1$s</string>
     <string name="profile_xp_format">XP %2$s / %1$s</string>
     <string name="profile_edit_avatar_desc">Edit Profile Picture</string>
+    <string name="profile_user_name_guest">Learnian Learner</string>
+    <string name="profile_vocab_level_format">Vocabulary Level: %1$s</string>
+    <string name="profile_load_error">Could not load your profile</string>
+    <string name="profile_level_unset">Level not set</string>
+    <string name="profile_plan_free">Free Plan</string>
+    <string name="profile_plan_active_format">%1$s Plan ✨</string>
+    <string name="profile_plan_expires_format">Active until %1$s</string>
+    <string name="profile_edit_title">Edit Profile</string>
+    <string name="profile_edit_display_name">Display Name</string>
+    <string name="profile_edit_username">Username</string>
+    <string name="profile_edit_bio">Bio</string>
+    <string name="profile_edit_level">CEFR Level</string>
+    <string name="profile_edit_save">Save Changes</string>
+    <string name="profile_edit_cancel">Cancel</string>
+    <string name="profile_edit_saved">Profile updated</string>
+    <string name="profile_edit_error">Could not update profile</string>
+    <string name="profile_promo_title">Plan, Referral &amp; Discount</string>
+    <string name="profile_referral_your_code">Your referral code</string>
+    <string name="profile_referral_reward_format">%1$s days bonus for you &amp; %2$s days for friends • %3$s rewarded</string>
+    <string name="profile_promo_input_label">Enter discount or referral code</string>
+    <string name="profile_promo_apply_discount">Redeem Discount</string>
+    <string name="profile_promo_apply_referral">Apply Referral</string>
+    <string name="profile_promo_applied">Code applied successfully</string>
+    <string name="profile_promo_error">Could not apply code</string>
+    <string name="profile_sync_in_progress">Syncing…</string>
+    <string name="profile_sync_done">Synced</string>
+    <string name="profile_sync_tap">Tap to sync</string>
+    <string name="profile_version_short_format">v%1$s</string>
+    <string name="profile_support_info">For support, contact support@learnian.com</string>
 
     <!-- Profile Pro Banner Card -->
     <string name="profile_pro_card_title">Learnian Pro ✨</string>
@@ -120,6 +149,10 @@
     <string name="home_stat_new_words_unit">ready to learn</string>
     <string name="home_stat_daily_goal">Daily Goal</string>
     <string name="home_stat_daily_goal_progress_format">%1$s of %2$s words</string>
+    <string name="home_stat_done_today">Done Today</string>
+    <string name="home_stat_done_today_unit">reviews completed</string>
+    <string name="home_fsrs_cards_ready_format">%1$s cards</string>
+    <string name="home_error_load">Could not load your dashboard</string>
     <string name="home_fsrs_tag">FSRS v5 Smart Spaced Repetition</string>
     <string name="home_fsrs_title">Rapid Daily Vocabulary Review</string>
     <string name="home_fsrs_desc">Recall words right before memory decay using dynamic stability coefficient</string>
@@ -314,6 +347,8 @@
     <string name="review_error_load">Could not load this word. Check your connection and try again.</string>
     <string name="review_error_rate">Could not save your rating. Please try again.</string>
     <string name="review_error_bookmark">Could not update the bookmark. Please try again.</string>
+    <string name="review_session_empty">No words are due right now.</string>
+    <string name="review_session_done">Today's review is finished.</string>
 
     <!-- Quiz Feature Strings -->
     <string name="quiz_title">Vocabulary Quiz</string>
@@ -370,13 +405,16 @@
     <string name="stats_momentum_excellent">Learning momentum is excellent!</string>
     <string name="stats_momentum_good">Learning momentum is good!</string>
     <string name="stats_momentum_slow">Learning momentum is slow</string>
-    <string name="stats_memory_week_format">%1$s words moved to the stable level this week.</string>
+    <string name="stats_memory_studied_format">%1$s words in study</string>
+    <string name="stats_memory_week_format">%1$s words moved to review this week.</string>
     <string name="stats_words_title">Words</string>
     <string name="stats_words_unit">words</string>
     <string name="stats_words_added_format">%1$s added this week</string>
     <string name="stats_mastered_title">Mastered words</string>
     <string name="stats_mastered_percent_format">%1$s%% fully learned</string>
+    <string name="stats_not_measured_yet">Not measured yet</string>
     <string name="stats_accuracy_title">Recall accuracy</string>
+    <string name="stats_accuracy_answers_format">%1$s of %2$s answers</string>
     <string name="stats_accuracy_met_format">%1$s%% target met</string>
     <string name="stats_accuracy_target_format">Target: %1$s%%</string>
     <string name="stats_streak_title">Streak</string>
@@ -384,13 +422,15 @@
     <string name="stats_streak_record_format">Personal record: %1$s days</string>
     <string name="stats_weekly_title">Weekly review activity</string>
     <string name="stats_weekly_average_format">Average: %1$s min a day</string>
+    <string name="stats_weekly_no_activity">No reviews this week</string>
     <string name="stats_weekly_total_format">%1$s h %2$s min</string>
     <string name="stats_mastery_title">Vocabulary mastery breakdown</string>
     <string name="stats_mastery_subtitle">Based on the FSRS scheduling algorithm</string>
     <string name="stats_mastery_total_label">total words</string>
-    <string name="stats_mastery_tier_mastered">Fully mastered</string>
+    <string name="stats_mastery_tier_mastered">Mastered</string>
     <string name="stats_mastery_tier_reviewing">In review</string>
-    <string name="stats_mastery_tier_new">New &amp; challenging</string>
+    <string name="stats_mastery_tier_learning">Learning</string>
+    <string name="stats_mastery_tier_new">New</string>
     <string name="stats_mastery_count_format">%1$s words</string>
     <string name="stats_percent_unit">%</string>
     <string name="stats_percent_value_format">%1$s percent</string>

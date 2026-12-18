@@ -16,10 +16,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.learnian.core.system.app.rememberAppVersionInfo
 import com.learnian.core.ui.component.icon.BaseIcon
 import com.learnian.core.ui.component.shimmer.ShimmerBox
 import com.learnian.core.ui.component.shimmer.ShimmerCard
@@ -32,27 +34,30 @@ import com.learnian.core.ui.theme.Spacing
 import com.learnian.core.view.resources.Res
 import com.learnian.core.view.resources.ic_palette
 import com.learnian.core.view.resources.ic_tune
+import com.learnian.core.view.resources.profile_app_version_format
 import com.learnian.core.view.resources.profile_learning_settings_title
-import com.learnian.core.view.resources.profile_user_name_guest
-import com.learnian.core.view.resources.profile_vocab_level
-import com.learnian.core.view.resources.profile_vocab_level_format
+import com.learnian.core.view.resources.profile_support_info
 import com.learnian.core.view.resources.settings_appearance
 import com.learnian.profile.presentation.component.ProfileAppearanceCard
+import com.learnian.profile.presentation.component.ProfileEditDialog
 import com.learnian.profile.presentation.component.ProfileFooterSection
 import com.learnian.profile.presentation.component.ProfileHeaderCard
 import com.learnian.profile.presentation.component.ProfileLearningSettingsCard
 import com.learnian.profile.presentation.component.ProfileProBannerCard
+import com.learnian.profile.presentation.component.ProfilePromoDialog
 import com.learnian.profile.presentation.component.ProfileQuickActionsCard
 import com.learnian.profile.presentation.mvi.SettingsEffect
 import com.learnian.profile.presentation.mvi.SettingsIntent
 import com.learnian.profile.presentation.viewmodel.SettingsViewModel
 import com.learnian.ui.base.BaseScreen
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
-/**
- * Claymorphic Profile & Settings Screen with BaseScreen and ClayToast integration.
- */
+
+// * Claymorphic Profile & Settings Screen driven by live `GET users/me`,
+// * `PATCH profile/me`, `/api/billing/*` and local DataStore preferences.
+//
 @Composable
 fun ProfileScreen(
     modifier: Modifier = Modifier,
@@ -62,6 +67,14 @@ fun ProfileScreen(
 ) {
     val state by viewModel.uiState.collectAsState()
     val toastHostState = rememberClayToastHostState()
+    val scope = rememberCoroutineScope()
+    val appVersionInfo = rememberAppVersionInfo()
+    val supportMessage = stringResource(Res.string.profile_support_info)
+    val versionMessage = stringResource(
+        Res.string.profile_app_version_format,
+        appVersionInfo.versionName,
+        appVersionInfo.versionCode.toString(),
+    )
 
     LaunchedEffect(viewModel.effect) {
         viewModel.effect.collect { effect ->
@@ -73,6 +86,25 @@ fun ProfileScreen(
         }
     }
 
+    if (state.showEditProfileDialog) {
+        ProfileEditDialog(
+            profile = state.profile,
+            isSaving = state.isSavingProfile,
+            onDismiss = { viewModel.dispatch(SettingsIntent.DismissEditProfile) },
+            onSave = { patch -> viewModel.dispatch(SettingsIntent.SaveProfile(patch)) },
+        )
+    }
+
+    if (state.showPromoDialog) {
+        ProfilePromoDialog(
+            referral = state.referral,
+            isSubmitting = state.isSubmittingPromo,
+            onDismiss = { viewModel.dispatch(SettingsIntent.DismissPromoDialog) },
+            onRedeemDiscount = { code -> viewModel.dispatch(SettingsIntent.RedeemDiscount(code)) },
+            onApplyReferral = { code -> viewModel.dispatch(SettingsIntent.ApplyReferral(code)) },
+        )
+    }
+
     BaseScreen(
         state = state,
         isRefreshing = state.isRefreshing,
@@ -81,6 +113,8 @@ fun ProfileScreen(
         loadingContent = { ProfileSkeleton() },
         modifier = modifier.fillMaxSize(),
     ) { settings ->
+        val profile = state.profile
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -88,26 +122,24 @@ fun ProfileScreen(
                 .padding(contentPadding),
             verticalArrangement = Arrangement.spacedBy(Spacing.Medium),
         ) {
-            // 1. Gamified Profile Overview Header Card
+            // 1. Live Profile Overview Header Card
             ProfileHeaderCard(
+                userName = profile?.primaryName,
+                userAvatarUrl = profile?.avatarUrl,
+                username = profile?.username,
+                phoneNumber = profile?.phoneNumber,
+                bio = profile?.bio,
+                plan = profile?.plan,
+                levelLabel = profile?.levelLabel,
+                onEditProfileClick = { viewModel.dispatch(SettingsIntent.OpenEditProfile) },
                 modifier = Modifier.fillMaxWidth(),
-                userName = state.displayName.ifEmpty {
-                    stringResource(Res.string.profile_user_name_guest)
-                },
-                userAvatarUrl = state.avatarUrl,
-                // The backend sends the CEFR code only, so keep the label around it.
-                vocabLevelText = if (state.levelLabel.isNotEmpty()) {
-                    stringResource(Res.string.profile_vocab_level_format, state.levelLabel)
-                } else {
-                    stringResource(Res.string.profile_vocab_level)
-                },
-                onEditAvatarClick = { /* Handle edit avatar / change photo */ },
             )
 
-            // 2. Pro Membership Upgrade Banner Card
+            // 2. Live Plan, Referral & Discount Banner Card
             ProfileProBannerCard(
+                plan = profile?.plan,
+                onManagePlanClick = { viewModel.dispatch(SettingsIntent.OpenPromoDialog) },
                 modifier = Modifier.fillMaxWidth(),
-                onUpgradeClick = { /* Handle Pro upgrade / subscription */ },
             )
 
             // 3. Learning & Spaced Repetition Settings Section Header
@@ -140,7 +172,7 @@ fun ProfileScreen(
                 onDailyWordGoalChange = { viewModel.dispatch(SettingsIntent.SetDailyWordGoal(it)) },
                 onAutoFsrsChange = { viewModel.dispatch(SettingsIntent.SetAutoFsrsEnabled(it)) },
                 onAudioAccentChange = { viewModel.dispatch(SettingsIntent.SetAudioAccent(it)) },
-                onDailyReminderClick = { /* Handle reminder time picker */ },
+                onDailyReminderClick = { viewModel.dispatch(SettingsIntent.CycleDailyReminderTime) },
                 modifier = Modifier.fillMaxWidth(),
             )
 
@@ -175,18 +207,22 @@ fun ProfileScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
 
-            // 7. Cloud Sync, Support & Update Quick Actions Card
+            // 7. Live Sync, Support & App Version Card
             ProfileQuickActionsCard(
+                isSyncing = state.isSyncing,
+                isSynced = state.isSynced,
+                onCloudSyncClick = { viewModel.dispatch(SettingsIntent.SyncNow) },
+                onSupportClick = { scope.launch { toastHostState.showInfo(supportMessage) } },
+                onCheckUpdateClick = { scope.launch { toastHostState.showInfo(versionMessage) } },
+                appVersionInfo = appVersionInfo,
                 modifier = Modifier.fillMaxWidth(),
-                onCloudSyncClick = { /* Handle vocabulary cloud sync */ },
-                onSupportClick = { /* Handle voice guide and support */ },
-                onCheckUpdateClick = { /* Handle check for app updates */ },
             )
 
             // 8. Logout Button & Version Footer
             ProfileFooterSection(
                 modifier = Modifier.fillMaxWidth(),
                 onLogoutClick = onLoggedOut,
+                appVersionInfo = appVersionInfo,
             )
         }
     }

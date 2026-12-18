@@ -18,12 +18,12 @@ import com.learnian.core.view.resources.ic_bookmark
 import com.learnian.core.view.resources.ic_streak_flame
 import com.learnian.core.view.resources.ic_target
 import com.learnian.core.view.resources.ic_update_check
-import com.learnian.core.view.resources.stats_accuracy_met_format
-import com.learnian.core.view.resources.stats_accuracy_target_format
+import com.learnian.core.view.resources.stats_accuracy_answers_format
 import com.learnian.core.view.resources.stats_accuracy_title
 import com.learnian.core.view.resources.stats_days_unit
 import com.learnian.core.view.resources.stats_mastered_percent_format
 import com.learnian.core.view.resources.stats_mastered_title
+import com.learnian.core.view.resources.stats_not_measured_yet
 import com.learnian.core.view.resources.stats_percent_unit
 import com.learnian.core.view.resources.stats_streak_record_format
 import com.learnian.core.view.resources.stats_streak_title
@@ -36,10 +36,7 @@ import com.learnian.stats.domain.model.VocabularySummary
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The four metric cards of the stats tab.
- *
- * Numbers, units and targets all come from the snapshot; the screen only groups them
- * into two equal-height rows of [ClayStatCard]s.
+ * The four measured metric cards of the stats tab.
  */
 @Composable
 fun StatsMetricsSection(
@@ -77,10 +74,9 @@ fun StatsMetricsSection(
                 title = stringResource(Res.string.stats_mastered_title),
                 value = vocabulary.masteredWords.toString(),
                 valueSuffix = stringResource(Res.string.stats_words_unit),
-                subtitle = stringResource(
-                    Res.string.stats_mastered_percent_format,
-                    vocabulary.masteredPercent,
-                ),
+                subtitle = vocabulary.masteredPercent?.let { percent ->
+                    stringResource(Res.string.stats_mastered_percent_format, percent)
+                } ?: stringResource(Res.string.stats_not_measured_yet),
                 icon = {
                     BaseIcon(
                         resource = Res.drawable.ic_update_check,
@@ -95,18 +91,27 @@ fun StatsMetricsSection(
         }
 
         ClayStatsRow(horizontalSpacing = Spacing.Standard) {
+            val accuracyValue = accuracy.correctPercent?.toString() ?: NOT_MEASURED_DASH
+            val accuracySuffix = if (accuracy.correctPercent != null) {
+                stringResource(Res.string.stats_percent_unit)
+            } else {
+                null
+            }
+            val accuracySubtitle = if (accuracy.answered > 0) {
+                stringResource(
+                    Res.string.stats_accuracy_answers_format,
+                    accuracy.correct,
+                    accuracy.answered,
+                )
+            } else {
+                stringResource(Res.string.stats_not_measured_yet)
+            }
+
             ClayStatCard(
                 title = stringResource(Res.string.stats_accuracy_title),
-                value = accuracy.correctPercent.toString(),
-                valueSuffix = stringResource(Res.string.stats_percent_unit),
-                subtitle = stringResource(
-                    if (accuracy.isTargetMet) {
-                        Res.string.stats_accuracy_met_format
-                    } else {
-                        Res.string.stats_accuracy_target_format
-                    },
-                    accuracy.targetPercent,
-                ),
+                value = accuracyValue,
+                valueSuffix = accuracySuffix,
+                subtitle = accuracySubtitle,
                 icon = {
                     BaseIcon(
                         resource = Res.drawable.ic_target,
@@ -141,3 +146,5 @@ fun StatsMetricsSection(
         }
     }
 }
+
+private const val NOT_MEASURED_DASH = "—"

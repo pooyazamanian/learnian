@@ -260,6 +260,8 @@ fun MainAppScreen(
                                 modifier = Modifier.fillMaxSize(),
                                 contentPadding = contentPadding,
                                 onNavigateToReview = {
+                                    // Start today's review flow: the screen reads
+                                    // the server queue and walks the cards.
                                     onNavigateToRoute?.invoke(AppRoute.WordReview())
                                 },
                                 onNavigateToQuiz = {

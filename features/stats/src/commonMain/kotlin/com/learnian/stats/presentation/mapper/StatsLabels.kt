@@ -12,32 +12,19 @@ import com.learnian.core.view.resources.stats_day_thu
 import com.learnian.core.view.resources.stats_day_today_format
 import com.learnian.core.view.resources.stats_day_tue
 import com.learnian.core.view.resources.stats_day_wed
+import com.learnian.core.view.resources.stats_mastery_tier_learning
 import com.learnian.core.view.resources.stats_mastery_tier_mastered
 import com.learnian.core.view.resources.stats_mastery_tier_new
 import com.learnian.core.view.resources.stats_mastery_tier_reviewing
-import com.learnian.core.view.resources.stats_momentum_excellent
-import com.learnian.core.view.resources.stats_momentum_good
-import com.learnian.core.view.resources.stats_momentum_slow
 import com.learnian.core.view.resources.stats_security_at_risk
 import com.learnian.core.view.resources.stats_security_moderate
 import com.learnian.core.view.resources.stats_security_secure
 import com.learnian.stats.domain.model.DayActivity
-import com.learnian.stats.domain.model.LearningMomentum
 import com.learnian.stats.domain.model.MasteryTier
 import com.learnian.stats.domain.model.MemorySecurity
 import com.learnian.stats.domain.model.Weekday
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
-
-/** Localized label of the FSRS momentum badge. */
-@Composable
-internal fun LearningMomentum.label(): String = stringResource(
-    when (this) {
-        LearningMomentum.EXCELLENT -> Res.string.stats_momentum_excellent
-        LearningMomentum.GOOD -> Res.string.stats_momentum_good
-        LearningMomentum.SLOW -> Res.string.stats_momentum_slow
-    },
-)
 
 /** Localized short weekday used under the weekly bars. */
 internal fun Weekday.labelRes(): StringResource = when (this) {
@@ -63,6 +50,7 @@ internal fun MasteryTier.label(): String = stringResource(
     when (this) {
         MasteryTier.MASTERED -> Res.string.stats_mastery_tier_mastered
         MasteryTier.REVIEWING -> Res.string.stats_mastery_tier_reviewing
+        MasteryTier.LEARNING -> Res.string.stats_mastery_tier_learning
         MasteryTier.NEW -> Res.string.stats_mastery_tier_new
     },
 )
@@ -82,5 +70,8 @@ internal fun MemorySecurity.label(): String = stringResource(
 internal fun MasteryTier.color(): Color = when (this) {
     MasteryTier.MASTERED -> ClayTheme.colors.secondary
     MasteryTier.REVIEWING -> ClayTheme.colors.primary
+    MasteryTier.LEARNING -> LearningTierBlue
     MasteryTier.NEW -> ClayTheme.colors.tertiary
 }
+
+private val LearningTierBlue = Color(0xFF3B82F6)

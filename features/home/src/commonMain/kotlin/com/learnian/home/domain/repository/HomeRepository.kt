@@ -4,5 +4,5 @@ import com.learnian.base.BaseRepository
 import com.learnian.home.domain.model.HomeDashboard
 
 interface HomeRepository : BaseRepository<HomeDashboard> {
-    suspend fun getHomeDashboard(): HomeDashboard
+    suspend fun getHomeDashboard(): Result<HomeDashboard>
 }

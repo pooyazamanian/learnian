@@ -42,13 +42,13 @@ import org.koin.compose.viewmodel.koinViewModel
 /**
  * Daily review flashcard screen.
  *
- * Receives the word id from navigation, loads it through [ReviewViewModel]
- * (server → offline catalog) and lets the user grade it with the FSRS bar or
- * open the full word-detail screen.
+ * With no [wordId] the screen runs today's server queue: it asks the server for
+ * the due cards, shows them one by one and moves to the next server card after
+ * every grade. A word id opens just that one word, e.g. from the review hub.
  */
 @Composable
 fun WordReviewScreen(
-    wordId: String,
+    wordId: String?,
     onBackClick: () -> Unit,
     onNavigateToWordDetail: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -59,7 +59,11 @@ fun WordReviewScreen(
     val toastScope = rememberCoroutineScope()
 
     LaunchedEffect(wordId) {
-        viewModel.dispatch(ReviewIntent.LoadWord(wordId))
+        if (wordId == null) {
+            viewModel.dispatch(ReviewIntent.StartSession)
+        } else {
+            viewModel.dispatch(ReviewIntent.LoadWord(wordId))
+        }
     }
 
     LaunchedEffect(viewModel) {
@@ -85,7 +89,13 @@ fun WordReviewScreen(
         isRefreshing = state.isRefreshing,
         toastHostState = toastHostState,
         onRefresh = { viewModel.dispatch(ReviewIntent.RefreshWord) },
-        onRetry = { viewModel.dispatch(ReviewIntent.LoadWord(wordId)) },
+        onRetry = {
+            if (wordId == null) {
+                viewModel.dispatch(ReviewIntent.RefreshWord)
+            } else {
+                viewModel.dispatch(ReviewIntent.LoadWord(wordId))
+            }
+        },
         loadingContent = { WordReviewSkeleton() },
         modifier = modifier.fillMaxSize(),
     ) { word ->
@@ -104,7 +114,11 @@ fun WordReviewScreen(
                     onBackClick = { viewModel.dispatch(ReviewIntent.NavigateBack) },
                 )
 
-                ReviewCoachBanner(progressInfo = word.reviewProgress)
+                // The page endpoint carries no coach tip; an empty banner
+                // would look like content the server never sent.
+                if (word.reviewProgress.coachTip.isNotBlank()) {
+                    ReviewCoachBanner(progressInfo = word.reviewProgress)
+                }
 
                 ReviewCardContent(
                     wordData = word,

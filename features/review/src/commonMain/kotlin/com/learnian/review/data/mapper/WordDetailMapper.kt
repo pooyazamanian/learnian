@@ -45,6 +45,7 @@ fun WordDetailDto.toDomain(requestedWordId: String): WordReviewData {
         reviewProgress = reviewProgress?.toDomain() ?: ReviewProgressInfo(0, 0, 0, ""),
         fsrsIntervals = fsrsIntervals?.toDomain() ?: FsrsIntervals("", "", "", ""),
         isBookmarked = isBookmarked ?: false,
+        senseId = senseId?.takeIf { it.isNotBlank() },
     )
 }
 

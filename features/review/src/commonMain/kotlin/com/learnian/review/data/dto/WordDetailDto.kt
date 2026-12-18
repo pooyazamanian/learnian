@@ -4,7 +4,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * Wire representation of a word detail payload (`GET /api/words/{wordId}`).
+ * Wire representation of a word detail payload (`GET /api/words?word={wordId}`).
  *
  * Every field is nullable/defaulted so a changing backend contract never crashes
  * deserialization; [com.learnian.review.data.mapper.toDomain] applies safe defaults.
@@ -32,6 +32,7 @@ data class WordDetailDto(
     @SerialName("review_progress") val reviewProgress: ReviewProgressDto? = null,
     @SerialName("fsrs_intervals") val fsrsIntervals: FsrsIntervalsDto? = null,
     @SerialName("is_bookmarked") val isBookmarked: Boolean? = null,
+    @SerialName("sense_id") val senseId: String? = null,
 )
 
 @Serializable
@@ -100,7 +101,10 @@ data class FsrsIntervalsDto(
 )
 
 @Serializable
-internal data class RatingRequest(val rating: Int)
+internal data class RatingRequest(
+    val rating: Int,
+    @SerialName("sense_id") val senseId: String? = null,
+)
 
 @Serializable
 internal data class BookmarkRequest(val bookmarked: Boolean)
