@@ -32,6 +32,7 @@ import com.learnian.core.ui.theme.AppTypography
 import com.learnian.core.ui.theme.ClayTheme
 import com.learnian.core.ui.theme.Spacing
 import com.learnian.core.view.resources.Res
+import com.learnian.core.view.resources.app_update_up_to_date
 import com.learnian.core.view.resources.ic_palette
 import com.learnian.core.view.resources.ic_tune
 import com.learnian.core.view.resources.profile_app_version_format
@@ -63,6 +64,7 @@ fun ProfileScreen(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(16.dp),
     onLoggedOut: () -> Unit = {},
+    onCheckUpdate: ((onUpToDate: () -> Unit) -> Unit)? = null,
     viewModel: SettingsViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -70,6 +72,7 @@ fun ProfileScreen(
     val scope = rememberCoroutineScope()
     val appVersionInfo = rememberAppVersionInfo()
     val supportMessage = stringResource(Res.string.profile_support_info)
+    val upToDateMessage = stringResource(Res.string.app_update_up_to_date)
     val versionMessage = stringResource(
         Res.string.profile_app_version_format,
         appVersionInfo.versionName,
@@ -211,7 +214,14 @@ fun ProfileScreen(
                 isSynced = state.isSynced,
                 onCloudSyncClick = { viewModel.dispatch(SettingsIntent.SyncNow) },
                 onSupportClick = { scope.launch { toastHostState.showInfo(supportMessage) } },
-                onCheckUpdateClick = { scope.launch { toastHostState.showInfo(versionMessage) } },
+                onCheckUpdateClick = {
+                    val checker = onCheckUpdate
+                    if (checker != null) {
+                        checker { scope.launch { toastHostState.showInfo(upToDateMessage) } }
+                    } else {
+                        scope.launch { toastHostState.showInfo(versionMessage) }
+                    }
+                },
                 appVersionInfo = appVersionInfo,
                 modifier = Modifier.fillMaxWidth(),
             )

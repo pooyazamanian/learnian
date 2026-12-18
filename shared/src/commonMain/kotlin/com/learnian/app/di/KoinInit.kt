@@ -5,6 +5,7 @@ import com.learnian.auth.di.authModule
 import com.learnian.core.database.di.coreDatabaseModule
 import com.learnian.core.datastore.di.coreDataStoreModule
 import com.learnian.core.network.di.coreNetworkModule
+import com.learnian.core.network.util.HttpCacheStore
 import com.learnian.home.di.homeModule
 import com.learnian.intro.di.introModule
 import com.learnian.learning.di.learningModule
@@ -21,6 +22,7 @@ import org.koin.dsl.module
 import org.koin.mp.KoinPlatform
 
 val appModule = module {
+    single<HttpCacheStore> { SqlHttpCacheStore(localSource = get()) }
     viewModelOf(::AppThemeViewModel)
 }
 

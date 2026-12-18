@@ -32,6 +32,9 @@ import com.learnian.app.viewmodel.AppThemeViewModel
 import com.learnian.auth.domain.repository.AuthRepository
 import com.learnian.auth.domain.usecase.RestoreSessionUseCase
 import com.learnian.auth.presentation.ui.AuthScreen
+import com.learnian.core.network.util.KtorClientWrapper
+import com.learnian.core.network.version.AppVersionApi
+import com.learnian.core.network.version.VersionCheckDto
 import com.learnian.core.ui.navigation.AnimatedNavHost
 import com.learnian.core.ui.navigation.AppRoute
 import com.learnian.core.ui.navigation.PlatformBackHandler
@@ -75,11 +78,32 @@ fun App() {
         val currentRoute = navigator.currentRoute
         val appScope = rememberCoroutineScope()
 
+        // Single reusable update check (runs silently on launch; also callable from Settings).
+        var pendingUpdate by remember { mutableStateOf<VersionCheckDto?>(null) }
+        val runVersionCheck: ((onUpToDate: () -> Unit) -> Unit) = { onUpToDate ->
+            appScope.launch {
+                val api: AppVersionApi = KoinPlatform.getKoin().get()
+                api.checkVersion().onSuccess { result ->
+                    if (result.hasUpdate) {
+                        pendingUpdate = result
+                    } else {
+                        onUpToDate()
+                    }
+                }
+            }
+        }
+        LaunchedEffect(Unit) {
+            runVersionCheck {}
+        }
+
         // Terminal auth failures (401 with an unusable refresh token) reset the whole stack to
         // the login funnel. The network layer only clears the token and emits; navigation lives here.
         var sessionExpired by remember { mutableStateOf(false) }
         SessionExpiryEffect(
             onExpired = {
+                appScope.launch {
+                    runCatching { KoinPlatform.getKoin().get<KtorClientWrapper>().clearCache() }
+                }
                 val route = navigator.currentRoute
                 if (!route.isSplash && !route.isIntro && !route.isAuth) {
                     sessionExpired = true
@@ -211,10 +235,14 @@ fun App() {
                                     onNavigateToRoute = { destination ->
                                         navigator.navigateTo(destination)
                                     },
+                                    onCheckUpdate = { onUpToDate ->
+                                        runVersionCheck(onUpToDate)
+                                    },
                                     onLogout = {
                                         appScope.launch {
                                             val authRepository: AuthRepository =
                                                 KoinPlatform.getKoin().get()
+                                            runCatching { KoinPlatform.getKoin().get<KtorClientWrapper>().clearCache() }
                                             runCatching { authRepository.logout() }
                                             navigator.toAuthRoot()
                                         }
@@ -224,6 +252,13 @@ fun App() {
                         }
                     }
                 }
+            }
+
+            pendingUpdate?.let { update ->
+                AppUpdateBottomSheet(
+                    info = update,
+                    onDismiss = { pendingUpdate = null },
+                )
             }
         }
     }

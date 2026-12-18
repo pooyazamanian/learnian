@@ -1,0 +1,21 @@
+-- Persistent HTTP GET cache (ETag + JSON body) stored on disk so words,
+-- review queue, home, stats and packages work offline across app restarts.
+-- Also holds the single `__meta_last_online__` timestamp for the 30-day wipe rule.
+CREATE TABLE HttpCache (
+    cache_key TEXT NOT NULL PRIMARY KEY,
+    etag TEXT,
+    body TEXT NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+
+selectByKey:
+SELECT cache_key, etag, body, updated_at
+FROM HttpCache
+WHERE cache_key = ?;
+
+upsert:
+INSERT OR REPLACE INTO HttpCache(cache_key, etag, body, updated_at)
+VALUES (?, ?, ?, ?);
+
+deleteAll:
+DELETE FROM HttpCache;

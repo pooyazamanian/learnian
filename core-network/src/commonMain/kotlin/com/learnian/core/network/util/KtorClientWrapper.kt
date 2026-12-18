@@ -13,24 +13,88 @@ import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
+import kotlinx.serialization.json.Json
 
-class KtorClientWrapper(val client: HttpClient) {
+class KtorClientWrapper(
+    val client: HttpClient,
+    @PublishedApi internal val cacheStore: HttpCacheStore = InMemoryHttpCacheStore(),
+) {
+
+    @PublishedApi
+    internal val json = Json {
+        ignoreUnknownKeys = true
+        isLenient = true
+    }
+
+    /** Clears all cached GET responses (call on logout / session expiry / 30-day wipe). */
+    suspend fun clearCache() {
+        cacheStore.clear()
+    }
+
+    @PublishedApi
+    internal fun buildCacheKey(urlString: String, params: Map<String, Any?>): String {
+        val query = params.entries
+            .filter { it.value != null }
+            .sortedBy { it.key }
+            .joinToString("&") { "${it.key}=${it.value}" }
+        return if (query.isEmpty()) urlString else "$urlString?$query"
+    }
 
     suspend inline fun <reified T> get(
         urlString: String,
         params: Map<String, Any?> = emptyMap(),
         headers: Map<String, String> = emptyMap()
     ): Result<T> = safeApiCall {
-        client.get(urlString) {
-            headers {
-                headers.forEach { (key, value) -> append(key, value) }
+        val cacheable = !urlString.contains("auth/") && !urlString.contains("platform/version-check")
+        val cacheKey = if (cacheable) buildCacheKey(urlString, params) else ""
+        val cached = if (cacheable) cacheStore.get(cacheKey) else null
+
+        try {
+            val response = client.get(urlString) {
+                headers {
+                    headers.forEach { (key, value) -> append(key, value) }
+                    if (cached?.etag != null && HttpHeaders.IfNoneMatch !in headers) {
+                        append(HttpHeaders.IfNoneMatch, cached.etag)
+                    }
+                }
+                params.forEach { (key, value) ->
+                    value?.let { parameter(key, it) }
+                }
             }
-            params.forEach { (key, value) ->
-                value?.let { parameter(key, it) }
+
+            val nowMs = currentEpochMillis()
+            if (response.status.value < 500) {
+                runCatching { cacheStore.setLastOnlineMs(nowMs) }
             }
-        }.answeredBody()
+
+            if (response.status == HttpStatusCode.NotModified && cached != null) {
+                return@safeApiCall json.decodeFromString<T>(cached.body)
+            }
+
+            response.require2xx()
+            val bodyText = response.bodyAsText()
+            if (cacheable) {
+                cacheStore.put(
+                    key = cacheKey,
+                    etag = response.headers[HttpHeaders.ETag],
+                    body = bodyText,
+                    updatedAtMs = nowMs,
+                )
+            }
+            json.decodeFromString<T>(bodyText)
+        } catch (e: Exception) {
+            val status = (e as? ApiHttpException)?.statusCode
+            val isClientRejection = status != null && status in 400..499
+            if (cached != null && !isClientRejection) {
+                json.decodeFromString<T>(cached.body)
+            } else {
+                throw e
+            }
+        }
     }
 
     suspend inline fun <reified T> post(

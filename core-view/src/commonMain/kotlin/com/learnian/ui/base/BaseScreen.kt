@@ -9,7 +9,10 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.learnian.base.LoadableUiState
@@ -34,6 +37,13 @@ import com.learnian.core.ui.component.toast.rememberClayToastHostState
  * - Integrated Claymorphic Custom Toast ([ClayToastHost]) accessible via [LocalClayToastHost].
  * - Pull-to-refresh container.
  */
+/**
+ * Whether the hosting screen is currently visible to the user (e.g. active tab
+ * inside a `HorizontalPager` and foreground route). Defaults to `true` for
+ * standalone pushed screens.
+ */
+val LocalScreenVisible = compositionLocalOf { true }
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BaseScreen(
@@ -46,6 +56,7 @@ fun BaseScreen(
     toastHostState: ClayToastHostState = rememberClayToastHostState(),
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     onRefresh: (() -> Unit)? = null,
+    refreshOnEnter: Boolean = true,
     onRetry: (() -> Unit)? = null,
     loadingContent: @Composable () -> Unit = { BaseLoadingIndicator() },
     errorContent: @Composable (message: String?) -> Unit = { msg -> BaseErrorView(message = msg, onRetry = onRetry) },
@@ -56,6 +67,21 @@ fun BaseScreen(
     LaunchedEffect(errorMessage) {
         if (errorMessage != null && hasContent) {
             toastHostState.showToast(message = errorMessage, type = ClayToastType.Error)
+        }
+    }
+
+    // Re-refresh when returning to a screen that already has data (e.g. popping back
+    // from WordReview to Home or switching back to a tab). Initial empty loads are
+    // handled by the ViewModel's init block.
+    if (refreshOnEnter && onRefresh != null) {
+        val isScreenVisible = LocalScreenVisible.current
+        val latestOnRefresh by rememberUpdatedState(onRefresh)
+        val latestHasContent by rememberUpdatedState(hasContent)
+        val latestBusy by rememberUpdatedState(isLoading || isRefreshing)
+        LaunchedEffect(isScreenVisible) {
+            if (isScreenVisible && latestHasContent && !latestBusy) {
+                latestOnRefresh()
+            }
         }
     }
 
@@ -115,6 +141,7 @@ fun <T> BaseScreen(
     toastHostState: ClayToastHostState = rememberClayToastHostState(),
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     onRefresh: (() -> Unit)? = null,
+    refreshOnEnter: Boolean = true,
     onRetry: (() -> Unit)? = null,
     loadingContent: @Composable () -> Unit = { BaseLoadingIndicator() },
     errorContent: @Composable (message: String?) -> Unit = { msg -> BaseErrorView(message = msg, onRetry = onRetry) },
@@ -133,6 +160,7 @@ fun <T> BaseScreen(
         toastHostState = toastHostState,
         snackbarHostState = snackbarHostState,
         onRefresh = onRefresh,
+        refreshOnEnter = refreshOnEnter,
         onRetry = onRetry,
         loadingContent = loadingContent,
         errorContent = errorContent,
@@ -155,6 +183,7 @@ fun <T> BaseScreen(
     toastHostState: ClayToastHostState = rememberClayToastHostState(),
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     onRefresh: (() -> Unit)? = null,
+    refreshOnEnter: Boolean = true,
     onRetry: (() -> Unit)? = null,
     loadingContent: @Composable () -> Unit = { BaseLoadingIndicator() },
     errorContent: @Composable (message: String?) -> Unit = { msg -> BaseErrorView(message = msg, onRetry = onRetry) },
@@ -174,6 +203,7 @@ fun <T> BaseScreen(
         toastHostState = toastHostState,
         snackbarHostState = snackbarHostState,
         onRefresh = onRefresh,
+        refreshOnEnter = refreshOnEnter,
         onRetry = onRetry,
         loadingContent = loadingContent,
         errorContent = errorContent,

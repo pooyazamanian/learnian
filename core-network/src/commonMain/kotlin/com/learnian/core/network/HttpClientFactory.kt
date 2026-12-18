@@ -2,9 +2,14 @@ package com.learnian.core.network
 
 import com.learnian.core.network.auth.AuthEvent
 import com.learnian.core.network.auth.AuthEventBus
+import com.learnian.core.network.auth.RefreshResult
 import com.learnian.core.network.auth.TokenRefresher
 import com.learnian.core.network.auth.TokenStorage
 import com.learnian.core.network.config.AppConfig
+import com.learnian.core.network.util.BuildInfo
+import com.learnian.core.network.util.currentDeviceModel
+import com.learnian.core.network.util.currentPlatformName
+import io.ktor.client.request.header
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.auth.Auth
@@ -20,7 +25,8 @@ import kotlinx.serialization.json.Json
 
 class HttpClientFactory(
     private val tokenStorage: TokenStorage,
-    private val tokenRefresher: TokenRefresher? = null
+    private val tokenRefresher: TokenRefresher? = null,
+    private val buildInfo: BuildInfo? = null,
 ) {
     fun create(): HttpClient = build(attachesToken = true)
 
@@ -35,6 +41,12 @@ class HttpClientFactory(
         return HttpClient {
             defaultRequest {
                 url(AppConfig.currentBaseUrl)
+                header("X-Platform", currentPlatformName())
+                header("X-Device-Model", currentDeviceModel())
+                buildInfo?.let {
+                    header("X-App-Version", it.versionName)
+                    header("X-App-Build", it.versionCode.toString())
+                }
             }
 
             install(ContentNegotiation) {
@@ -82,16 +94,23 @@ class HttpClientFactory(
                             return@refreshTokens null
                         }
 
-                        val refreshedToken = tokenRefresher?.refreshToken(currentToken)
-                        if (refreshedToken != null) {
-                            BearerTokens(
-                                accessToken = refreshedToken.accessToken,
-                                refreshToken = refreshedToken.refreshToken ?: ""
+                        when (val result = tokenRefresher?.refreshToken(currentToken)) {
+                            is RefreshResult.Success -> BearerTokens(
+                                accessToken = result.token.accessToken,
+                                refreshToken = result.token.refreshToken ?: "",
                             )
-                        } else {
-                            tokenStorage.clearToken()
-                            AuthEventBus.emit(AuthEvent.SessionExpired)
-                            null
+
+                            RefreshResult.Rejected -> {
+                                tokenStorage.clearToken()
+                                AuthEventBus.emit(AuthEvent.SessionExpired)
+                                null
+                            }
+
+                            RefreshResult.TransientError, null -> {
+                                // Backend is unreachable/5xx: keep the stored token so
+                                // the user stays signed in and can read cached data.
+                                null
+                            }
                         }
                     }
                 }

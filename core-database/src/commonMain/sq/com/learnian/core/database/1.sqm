@@ -1,0 +1,6 @@
+CREATE TABLE IF NOT EXISTS HttpCache (
+    cache_key TEXT NOT NULL PRIMARY KEY,
+    etag TEXT,
+    body TEXT NOT NULL,
+    updated_at INTEGER NOT NULL
+);

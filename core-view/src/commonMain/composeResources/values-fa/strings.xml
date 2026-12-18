@@ -553,4 +553,10 @@
     <string name="learning_level_test_soon">تست تعیین سطح هوشمند در به‌روزرسانی بعدی فعال می‌شود؛ فعلاً از سطح‌های زیر انتخاب کنید.</string>
     <string name="learning_package_inactive">غیرفعال</string>
     <string name="common_back">بازگشت</string>
+    <string name="app_update_required_title">بروزرسانی اجباری</string>
+    <string name="app_update_optional_title">نسخه جدید منتشر شد</string>
+    <string name="app_update_version_format">نسخه %1$s</string>
+    <string name="app_update_action">بروزرسانی</string>
+    <string name="app_update_later">بعداً</string>
+    <string name="app_update_up_to_date">نسخه شما به‌روز است</string>
 </resources>

@@ -15,6 +15,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -53,6 +54,7 @@ import com.learnian.learning.presentation.ui.LearningScreen
 import com.learnian.profile.presentation.ui.ProfileScreen
 import com.learnian.review.presentation.ui.ReviewHubScreen
 import com.learnian.stats.presentation.ui.StatsScreen
+import com.learnian.ui.base.LocalScreenVisible
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
@@ -108,6 +110,7 @@ fun MainAppScreen(
     initialRoute: AppRoute.MainApp = AppRoute.MainApp.Home,
     isForeground: Boolean = true,
     onNavigateToRoute: ((AppRoute) -> Unit)? = null,
+    onCheckUpdate: ((onUpToDate: () -> Unit) -> Unit)? = null,
     onLogout: (() -> Unit)? = null,
 ) {
     val tabs = remember { MainBottomTab.entries }
@@ -255,6 +258,8 @@ fun MainAppScreen(
                         beyondViewportPageCount = 1,
                         verticalAlignment = Alignment.Top,
                     ) { pageIndex ->
+                        val isPageVisible = isForeground && pagerState.currentPage == pageIndex
+                        CompositionLocalProvider(LocalScreenVisible provides isPageVisible) {
                         when (tabs[pageIndex]) {
                             MainBottomTab.Home -> HomeScreen(
                                 modifier = Modifier.fillMaxSize(),
@@ -299,7 +304,9 @@ fun MainAppScreen(
                                 modifier = Modifier.fillMaxSize(),
                                 contentPadding = contentPadding,
                                 onLoggedOut = { onLogout?.invoke() },
+                                onCheckUpdate = onCheckUpdate,
                             )
+                        }
                         }
                     }
                 }

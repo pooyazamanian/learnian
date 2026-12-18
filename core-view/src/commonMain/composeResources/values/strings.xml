@@ -553,4 +553,10 @@
     <string name="learning_level_test_soon">The smart placement test lands in the next update. Meanwhile, pick a level below.</string>
     <string name="learning_package_inactive">Paused</string>
     <string name="common_back">Back</string>
+    <string name="app_update_required_title">Update required</string>
+    <string name="app_update_optional_title">New version available</string>
+    <string name="app_update_version_format">Version %1$s</string>
+    <string name="app_update_action">Update now</string>
+    <string name="app_update_later">Later</string>
+    <string name="app_update_up_to_date">You are on the latest version</string>
 </resources>

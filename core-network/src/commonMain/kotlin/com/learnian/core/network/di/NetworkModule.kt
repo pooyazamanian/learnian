@@ -1,12 +1,14 @@
 package com.learnian.core.network.di
 
 import com.learnian.core.network.HttpClientFactory
-import com.learnian.core.network.auth.TokenRefresher
 import com.learnian.core.network.auth.TokenStorage
 import com.learnian.core.network.auth.TokenStorageImpl
+import com.learnian.core.network.util.HttpCacheStore
+import com.learnian.core.network.util.InMemoryHttpCacheStore
 import com.learnian.core.network.util.KtorClientWrapper
+import com.learnian.core.network.util.platformNetworkModule
+import com.learnian.core.network.version.AppVersionApi
 import kotlinx.serialization.json.Json
-import org.koin.core.module.dsl.singleOf
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
 
@@ -14,6 +16,8 @@ import org.koin.dsl.module
 val UnauthenticatedClient = named("unauthenticated")
 
 val coreNetworkModule = module {
+    includes(platformNetworkModule)
+
     single {
         Json {
             ignoreUnknownKeys = true
@@ -23,12 +27,23 @@ val coreNetworkModule = module {
         }
     }
     single<TokenStorage> { TokenStorageImpl(settingsRepository = get(), json = get()) }
+    single<HttpCacheStore> { InMemoryHttpCacheStore() }
 
-    // The refresher is declared in :features:auth, because refreshing the session
-    // is an auth repository call - this module only hands it to the client.
-    single { HttpClientFactory(tokenStorage = get(), tokenRefresher = getOrNull()).create() }
-    single(UnauthenticatedClient) { HttpClientFactory(tokenStorage = get()).createUnauthenticated() }
+    single {
+        HttpClientFactory(
+            tokenStorage = get(),
+            tokenRefresher = getOrNull(),
+            buildInfo = getOrNull(),
+        ).create()
+    }
+    single(UnauthenticatedClient) {
+        HttpClientFactory(
+            tokenStorage = get(),
+            buildInfo = getOrNull(),
+        ).createUnauthenticated()
+    }
 
-    singleOf(::KtorClientWrapper)
-    single(UnauthenticatedClient) { KtorClientWrapper(get(UnauthenticatedClient)) }
+    single { KtorClientWrapper(client = get(), cacheStore = get()) }
+    single(UnauthenticatedClient) { KtorClientWrapper(client = get(UnauthenticatedClient)) }
+    single { AppVersionApi(client = get(UnauthenticatedClient), buildInfo = get()) }
 }
