@@ -107,8 +107,16 @@ fun WordReviewScreen(
                     .padding(horizontal = Spacing.Medium, vertical = Spacing.Small),
                 verticalArrangement = Arrangement.spacedBy(Spacing.Medium),
             ) {
+                val headerProgress = if (state.sessionCards.isNotEmpty()) {
+                    word.reviewProgress.copy(
+                        currentIndex = state.sessionIndex + 1,
+                        totalCount = state.sessionCards.size,
+                    )
+                } else {
+                    word.reviewProgress
+                }
                 ReviewTopHeader(
-                    progressInfo = word.reviewProgress,
+                    progressInfo = headerProgress,
                     level = word.level,
                     lesson = word.lesson,
                     onBackClick = { viewModel.dispatch(ReviewIntent.NavigateBack) },
