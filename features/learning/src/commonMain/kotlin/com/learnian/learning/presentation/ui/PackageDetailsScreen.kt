@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -19,6 +18,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.learnian.core.ui.component.header.ClayScreenHeader
 import com.learnian.core.ui.component.shimmer.ShimmerBox
 import com.learnian.core.ui.component.shimmer.ShimmerCard
 import com.learnian.core.ui.component.shimmer.ShimmerCircle
@@ -28,7 +28,6 @@ import com.learnian.core.ui.theme.AppPaddings
 import com.learnian.core.ui.theme.Spacing
 import com.learnian.core.view.resources.Res
 import com.learnian.core.view.resources.learning_details_title
-import com.learnian.core.ui.component.header.ClayScreenHeader
 import com.learnian.learning.presentation.component.details.PackageActionBar
 import com.learnian.learning.presentation.component.details.PackageHeroCard
 import com.learnian.learning.presentation.component.details.PackageMetricsGrid
@@ -44,14 +43,12 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
- * Marketing detail page of a package: what it contains, why it matters and the study
- * plan the learner picks before adding it to their daily plan.
+ * Detail and inline plan-settings page of a package.
  */
 @Composable
 fun PackageDetailsScreen(
     packageId: String,
     onBackClick: () -> Unit,
-    onOpenSettings: (String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: PackageDetailsViewModel = koinViewModel(),
 ) {
@@ -66,7 +63,6 @@ fun PackageDetailsScreen(
     LaunchedEffect(viewModel) {
         viewModel.effect.collect { effect ->
             when (effect) {
-                is PackageDetailsEffect.OpenSettings -> onOpenSettings(effect.packageId)
                 is PackageDetailsEffect.ShowToast -> toastHostState.show(
                     toastScope,
                     effect.message.asStringAsync(),
@@ -114,12 +110,13 @@ fun PackageDetailsScreen(
                 PackagePlanCard(
                     packageInfo = packageInfo,
                     selectedQuota = uiState.selectedQuota,
-                    selectedMode = uiState.selectedMode,
+                    showSaveButton = uiState.hasUnsavedChanges,
+                    isSubmitting = uiState.isSubmitting,
                     onQuotaSelected = { quota ->
                         viewModel.dispatch(PackageDetailsIntent.QuotaSelected(quota))
                     },
-                    onModeSelected = { mode ->
-                        viewModel.dispatch(PackageDetailsIntent.ModeSelected(mode))
+                    onSaveClick = {
+                        viewModel.dispatch(PackageDetailsIntent.SavePlan)
                     },
                 )
 
@@ -133,7 +130,7 @@ fun PackageDetailsScreen(
                 estimatedDays = packageInfo.estimatedDays(uiState.selectedQuota),
                 isSubmitting = uiState.isSubmitting,
                 onEnroll = { viewModel.dispatch(PackageDetailsIntent.Enroll) },
-                onOpenSettings = { viewModel.dispatch(PackageDetailsIntent.OpenSettings) },
+                onResetToDefault = { viewModel.dispatch(PackageDetailsIntent.ResetToDefault) },
                 modifier = Modifier.padding(
                     horizontal = AppPaddings.ScreenHorizontal,
                     vertical = Spacing.Small,
@@ -143,10 +140,6 @@ fun PackageDetailsScreen(
     }
 }
 
-/**
- * Skeleton loading mirroring the real package details layout: header row,
- * hero card, metrics grid and cards.
- */
 @Composable
 private fun PackageDetailsSkeleton(modifier: Modifier = Modifier) {
     val shimmer = rememberShimmerBrush()

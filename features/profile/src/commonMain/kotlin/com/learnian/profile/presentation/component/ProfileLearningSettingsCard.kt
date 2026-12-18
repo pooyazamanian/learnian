@@ -27,8 +27,6 @@ import com.learnian.core.ui.component.chip.ClayChipStyle
 import com.learnian.core.ui.component.chip.ClayStatusChip
 import com.learnian.core.ui.component.icon.BaseIcon
 import com.learnian.core.ui.component.radio.ClayRadioCard
-import com.learnian.core.ui.component.segmented.ClaySegment
-import com.learnian.core.ui.component.segmented.ClaySegmentedSlider
 import com.learnian.core.ui.component.switch.ClaySwitch
 import com.learnian.core.ui.theme.AppCorners
 import com.learnian.core.ui.theme.AppTypography
@@ -36,21 +34,17 @@ import com.learnian.core.ui.theme.ClayTheme
 import com.learnian.core.view.resources.Res
 import com.learnian.core.view.resources.ic_brain_ai
 import com.learnian.core.view.resources.ic_clock
-import com.learnian.core.view.resources.ic_flag
 import com.learnian.core.view.resources.ic_notifications
 import com.learnian.core.view.resources.ic_volume_up
 import com.learnian.core.view.resources.profile_accent_uk
 import com.learnian.core.view.resources.profile_accent_us
 import com.learnian.core.view.resources.profile_audio_accent_label
 import com.learnian.core.view.resources.profile_audio_title
-import com.learnian.core.view.resources.profile_daily_goal_current
-import com.learnian.core.view.resources.profile_daily_goal_title
 import com.learnian.core.view.resources.profile_fsrs_desc
 import com.learnian.core.view.resources.profile_fsrs_title
 import com.learnian.core.view.resources.profile_reminder_desc
 import com.learnian.core.view.resources.profile_reminder_time_night_format
 import com.learnian.core.view.resources.profile_reminder_title
-import com.learnian.core.view.resources.profile_words_count_format
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -64,11 +58,9 @@ import org.jetbrains.compose.resources.stringResource
  */
 @Composable
 fun ProfileLearningSettingsCard(
-    dailyWordGoal: Int,
     autoFsrsEnabled: Boolean,
     audioAccent: AudioAccent,
     dailyReminderTime: String,
-    onDailyWordGoalChange: (Int) -> Unit,
     onAutoFsrsChange: (Boolean) -> Unit,
     onAudioAccentChange: (AudioAccent) -> Unit,
     onDailyReminderClick: () -> Unit,
@@ -87,70 +79,7 @@ fun ProfileLearningSettingsCard(
                 .padding(vertical = 6.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            // ---------------- 1. Daily Word Goal ----------------
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        BaseIcon(
-                            resource = Res.drawable.ic_flag,
-                            contentDescription = null,
-                            tint = ClayTheme.colors.primary,
-                            modifier = Modifier.size(20.dp),
-                        )
-                        Text(
-                            text = stringResource(Res.string.profile_daily_goal_title),
-                            style = AppTypography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = ClayTheme.colors.textPrimary,
-                        )
-                    }
-
-                    val dailyWordGoalText = if (isRtl) formatLocalizedDigits(dailyWordGoal.toString()) else dailyWordGoal.toString()
-
-                    Text(
-                        text = stringResource(Res.string.profile_daily_goal_current, dailyWordGoalText),
-                        style = AppTypography.titleMedium.copy(
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 14.sp,
-                        ),
-                        color = ClayTheme.colors.primary,
-                    )
-                }
-
-                // 3 Goal Option Sliding Segmented Control (10, 20, 30) - No icons as requested
-                ClaySegmentedSlider(
-                    selectedValue = dailyWordGoal,
-                    onValueChange = onDailyWordGoalChange,
-                    segments = listOf(
-                        ClaySegment(
-                            value = 10,
-                            label = stringResource(Res.string.profile_words_count_format, if (isRtl) "۱۰" else "10"),
-                        ),
-                        ClaySegment(
-                            value = 20,
-                            label = stringResource(Res.string.profile_words_count_format, if (isRtl) "۲۰" else "20"),
-                        ),
-                        ClaySegment(
-                            value = 30,
-                            label = stringResource(Res.string.profile_words_count_format, if (isRtl) "۳۰" else "30"),
-                        ),
-                    ),
-                    height = 46.dp,
-                )
-            }
-
-            HorizontalDivider(color = dividerColor, thickness = 1.dp)
-
-            // ---------------- 2. Automatic FSRS v5 Algorithm ----------------
+            // ---------------- 1. Automatic FSRS v5 Algorithm ----------------
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,

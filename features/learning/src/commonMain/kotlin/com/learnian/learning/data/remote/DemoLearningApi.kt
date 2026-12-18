@@ -58,4 +58,7 @@ class DemoLearningApi(
         )
         Result.success(Unit)
     }
+
+    override suspend fun restoreDefaultPlan(packageId: String): Result<Unit> =
+        resetStudyPlan(packageId)
 }

@@ -21,14 +21,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.learnian.core.ui.component.shimmer.ShimmerBox
-import com.learnian.core.ui.component.shimmer.ShimmerCard
 import com.learnian.core.ui.component.shimmer.ShimmerCircle
 import com.learnian.core.ui.component.shimmer.rememberShimmerBrush
 import com.learnian.core.ui.component.toast.rememberClayToastHostState
 import com.learnian.core.ui.theme.AppPaddings
 import com.learnian.core.ui.theme.Spacing
 import com.learnian.review.presentation.component.hub.ReviewDictionarySection
-import com.learnian.review.presentation.component.hub.ReviewGoalCard
 import com.learnian.review.presentation.component.hub.ReviewNotebookSection
 import com.learnian.review.presentation.component.hub.ReviewSavedSection
 import com.learnian.review.presentation.component.hub.ReviewSectionTabs
@@ -98,13 +96,6 @@ fun ReviewHubScreen(
                 .padding(contentPadding),
             verticalArrangement = Arrangement.spacedBy(Spacing.Medium),
         ) {
-            ReviewGoalCard(
-                dailyGoal = uiState.dailyGoal,
-                onDailyGoalChange = { goal ->
-                    viewModel.dispatch(ReviewHubIntent.SetDailyGoal(goal))
-                },
-            )
-
             ReviewSectionTabs(
                 selectedSection = uiState.section,
                 onSectionSelected = { section ->
@@ -183,11 +174,6 @@ private fun ReviewHubSkeleton(modifier: Modifier = Modifier) {
             .padding(horizontal = AppPaddings.ScreenHorizontal, vertical = Spacing.Small),
         verticalArrangement = Arrangement.spacedBy(Spacing.Medium),
     ) {
-        ShimmerCard(
-            modifier = Modifier.fillMaxWidth().height(92.dp),
-            brush = shimmer,
-        )
-
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Small)) {
             repeat(3) {
                 ShimmerBox(

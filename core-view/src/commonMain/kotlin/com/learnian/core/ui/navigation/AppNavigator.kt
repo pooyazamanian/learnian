@@ -82,9 +82,6 @@ class AppNavigator(private val controller: NavController<AppRoute>) {
 
     /** Opens the detail/enrollment screen of a learning package. */
     fun toPackageDetails(packageId: String) = navigateTo(AppRoute.PackageDetails(packageId))
-
-    /** Opens the study settings of a learning package. */
-    fun toPackageSettings(packageId: String) = navigateTo(AppRoute.PackageSettings(packageId))
 }
 
 /** Creates and remembers the application [AppNavigator] bound to the composition. */

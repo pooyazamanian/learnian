@@ -21,12 +21,7 @@ enum class NotebookFilter {
     NEEDS_REVIEW,
 }
 
-/**
- * User actions of the review hub.
- *
- * Every word is addressed by its id, so navigation never carries a whole word
- * payload: the detail screen resolves the card from the same id.
- */
+/** User actions of the review hub. */
 sealed interface ReviewHubIntent : UiIntent {
     data object LoadLibrary : ReviewHubIntent
     data object Refresh : ReviewHubIntent
@@ -38,16 +33,12 @@ sealed interface ReviewHubIntent : UiIntent {
     data class SelectPartOfSpeech(val partOfSpeech: String?) : ReviewHubIntent
     data class SelectTag(val tag: String?) : ReviewHubIntent
     data class Search(val query: String) : ReviewHubIntent
-    data class SetDailyGoal(val goal: Int) : ReviewHubIntent
     data class ToggleSaved(val wordId: String) : ReviewHubIntent
     data class OpenWord(val wordId: String) : ReviewHubIntent
     data class StartReview(val wordId: String) : ReviewHubIntent
 }
 
-/**
- * Immutable MVI state of the hub. The library itself is retained across
- * refresh failures, while section, filters and the daily goal live beside it.
- */
+/** Immutable MVI state of the hub. */
 data class ReviewHubState(
     override val isLoading: Boolean = true,
     override val data: ReviewLibrary? = null,
@@ -59,7 +50,6 @@ data class ReviewHubState(
     val partOfSpeech: String? = null,
     val tag: String? = null,
     val searchQuery: String = "",
-    val dailyGoal: Int = DEFAULT_DAILY_GOAL,
 ) : LoadableUiState<ReviewLibrary> {
     val library: ReviewLibrary? get() = safeData
 }
@@ -73,6 +63,3 @@ sealed interface ReviewHubEffect : UiEffect {
         val type: ClayToastType = ClayToastType.Info,
     ) : ReviewHubEffect
 }
-
-/** Mirrors the datastore default, used until the stored settings arrive. */
-const val DEFAULT_DAILY_GOAL: Int = 20

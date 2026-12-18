@@ -10,9 +10,8 @@ import com.learnian.learning.domain.model.DEFAULT_DAILY_QUOTA
 import com.learnian.learning.domain.model.LearningPackage
 import com.learnian.learning.domain.model.MAX_DAILY_QUOTA
 import com.learnian.learning.domain.model.PackageDetails
-import com.learnian.learning.domain.model.PracticeMode
 
-/** UI state of the package detail (enrollment) page. */
+/** UI state of the package detail page (enrollment + inline daily-quota settings). */
 data class PackageDetailsState(
     override val isLoading: Boolean = true,
     override val data: PackageDetails? = null,
@@ -21,7 +20,6 @@ data class PackageDetailsState(
     override val supportsCache: Boolean = true,
     val packageId: String = "",
     val selectedQuota: Int = DEFAULT_DAILY_QUOTA,
-    val selectedMode: PracticeMode = PracticeMode.FLASHCARDS,
     val isSubmitting: Boolean = false,
 ) : LoadableUiState<PackageDetails> {
 
@@ -29,14 +27,18 @@ data class PackageDetailsState(
 
     val isEnrolled: Boolean get() = safeData?.isEnrolled == true
 
+    val savedQuota: Int? get() = safeData?.enrollment?.dailyQuota
+
+    /** True when the user picked a new daily word count on an already-enrolled package. */
+    val hasUnsavedChanges: Boolean
+        get() = isEnrolled && savedQuota != null && selectedQuota != savedQuota
+
     val dailyCapacity: Int get() = safeData?.dailyCapacity ?: DEFAULT_DAILY_CAPACITY
 
     val maxQuota: Int get() = minOf(MAX_DAILY_QUOTA, dailyCapacity)
 
     /** Days needed to finish the package with the currently selected quota. */
     val estimatedDays: Int get() = packageInfo?.estimatedDays(selectedQuota) ?: 0
-
-    val canSubmit: Boolean get() = !isSubmitting && packageInfo != null
 }
 
 /** User intents of the package detail page. */
@@ -45,14 +47,13 @@ sealed interface PackageDetailsIntent : UiIntent {
     data class Refresh(val packageId: String) : PackageDetailsIntent
     data object Retry : PackageDetailsIntent
     data class QuotaSelected(val quota: Int) : PackageDetailsIntent
-    data class ModeSelected(val mode: PracticeMode) : PackageDetailsIntent
     data object Enroll : PackageDetailsIntent
-    data object OpenSettings : PackageDetailsIntent
+    data object SavePlan : PackageDetailsIntent
+    data object ResetToDefault : PackageDetailsIntent
 }
 
 /** One-shot effects of the package detail page. */
 sealed interface PackageDetailsEffect : UiEffect {
-    data class OpenSettings(val packageId: String) : PackageDetailsEffect
     data class ShowToast(
         val message: UiText,
         val type: ClayToastType = ClayToastType.Info,

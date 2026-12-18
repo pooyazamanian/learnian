@@ -56,7 +56,6 @@ sealed class AppRoute {
 
     /** Learning package detail (enrollment) and its study settings. */
     data class PackageDetails(val packageId: String) : AppRoute()
-    data class PackageSettings(val packageId: String) : AppRoute()
 }
 
 /** Typed route predicates used for matching, analytics and back decisions. */
@@ -82,6 +81,3 @@ val AppRoute.isQuiz: Boolean get() = this is AppRoute.Quiz
 
 /** `true` while a learning package detail is open. */
 val AppRoute.isPackageDetails: Boolean get() = this is AppRoute.PackageDetails
-
-/** `true` while a learning package settings screen is open. */
-val AppRoute.isPackageSettings: Boolean get() = this is AppRoute.PackageSettings

@@ -19,46 +19,44 @@ import com.learnian.core.ui.component.button.ClayButton
 import com.learnian.core.ui.component.button.ClayButtonVariant
 import com.learnian.core.ui.component.card.ClayCard
 import com.learnian.core.ui.component.icon.BaseIcon
-import com.learnian.core.ui.component.segmented.ClaySegment
-import com.learnian.core.ui.component.segmented.ClaySegmentedSlider
 import com.learnian.core.ui.component.tile.ClaySelectableTile
 import com.learnian.core.ui.theme.AppCorners
 import com.learnian.core.ui.theme.AppTypography
 import com.learnian.core.ui.theme.ClayTheme
 import com.learnian.core.ui.theme.Spacing
 import com.learnian.core.view.resources.Res
-import com.learnian.core.view.resources.ic_brain_ai
 import com.learnian.core.view.resources.ic_check
-import com.learnian.core.view.resources.ic_layers
 import com.learnian.core.view.resources.ic_plus
 import com.learnian.core.view.resources.ic_settings
 import com.learnian.core.view.resources.learning_details_enroll
 import com.learnian.core.view.resources.learning_details_enrolled
-import com.learnian.core.view.resources.learning_details_enrolled_action
 import com.learnian.core.view.resources.learning_details_plan_days
-import com.learnian.core.view.resources.learning_details_plan_mode_label
 import com.learnian.core.view.resources.learning_details_plan_subtitle
 import com.learnian.core.view.resources.learning_details_plan_title
 import com.learnian.core.view.resources.learning_details_plan_words_label
 import com.learnian.core.view.resources.learning_details_plan_words_option
 import com.learnian.core.view.resources.learning_details_price_free
+import com.learnian.core.view.resources.learning_settings_reset
+import com.learnian.core.view.resources.learning_settings_save
 import com.learnian.learning.domain.model.LearningPackage
-import com.learnian.learning.domain.model.PracticeMode
-import com.learnian.learning.presentation.mapper.descriptionRes
-import com.learnian.learning.presentation.mapper.titleRes
 import org.jetbrains.compose.resources.stringResource
 
-/** Daily new-word presets offered before enrollment. */
+/** Daily new-word presets (count-based, default is 10). */
 private val QUOTA_PRESETS = listOf(10, 20, 30)
 
-/** Enroll-time plan card: daily new words and the core practice mode. */
+/**
+ * Count-based plan card: pick daily new words (10 / 20 / 30).
+ * When the package is already enrolled and the user taps a different count,
+ * a Save button appears right below the options.
+ */
 @Composable
 fun PackagePlanCard(
     packageInfo: LearningPackage,
     selectedQuota: Int,
-    selectedMode: PracticeMode,
+    showSaveButton: Boolean,
+    isSubmitting: Boolean,
     onQuotaSelected: (Int) -> Unit,
-    onModeSelected: (PracticeMode) -> Unit,
+    onSaveClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val quotaOptions = (QUOTA_PRESETS + selectedQuota).distinct().sorted()
@@ -86,7 +84,15 @@ fun PackagePlanCard(
                 color = ClayTheme.colors.textSecondary,
             )
 
-            PlanLabel(text = stringResource(Res.string.learning_details_plan_words_label))
+            Text(
+                text = stringResource(Res.string.learning_details_plan_words_label),
+                style = AppTypography.labelMedium.copy(
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 10.5.sp,
+                ),
+                color = ClayTheme.colors.textPrimary,
+            )
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.Small),
@@ -107,56 +113,40 @@ fun PackagePlanCard(
                 }
             }
 
-            PlanLabel(text = stringResource(Res.string.learning_details_plan_mode_label))
-            ClaySegmentedSlider(
-                segments = PracticeMode.entries.map { mode ->
-                    ClaySegment(
-                        value = mode,
-                        label = stringResource(mode.titleRes()),
-                        icon = { isSelected ->
-                            BaseIcon(
-                                resource = when (mode) {
-                                    PracticeMode.FLASHCARDS -> Res.drawable.ic_layers
-                                    PracticeMode.QUIZ -> Res.drawable.ic_brain_ai
-                                },
-                                contentDescription = null,
-                                modifier = Modifier.size(15.dp),
-                                tint = if (isSelected) {
-                                    ClayTheme.colors.onPrimary
-                                } else {
-                                    ClayTheme.colors.textSecondary
-                                },
-                            )
-                        },
+            if (showSaveButton) {
+                ClayButton(
+                    onClick = onSaveClick,
+                    enabled = !isSubmitting,
+                    variant = ClayButtonVariant.Primary,
+                    cornerRadius = AppCorners.Large,
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                ) {
+                    BaseIcon(
+                        resource = Res.drawable.ic_check,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                        tint = ClayTheme.colors.onPrimary,
                     )
-                },
-                selectedValue = selectedMode,
-                onValueChange = onModeSelected,
-            )
-            Text(
-                text = stringResource(selectedMode.descriptionRes()),
-                style = AppTypography.bodySmall.copy(fontSize = 9.5.sp, lineHeight = 14.sp),
-                color = ClayTheme.colors.textSecondary,
-            )
+                    Spacer(Modifier.size(Spacing.Compact))
+                    Text(
+                        text = stringResource(Res.string.learning_settings_save),
+                        style = AppTypography.labelMedium.copy(
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 12.sp,
+                        ),
+                        color = ClayTheme.colors.onPrimary,
+                    )
+                }
+            }
         }
     }
 }
 
-@Composable
-private fun PlanLabel(text: String) {
-    Text(
-        text = text,
-        style = AppTypography.labelMedium.copy(
-            fontWeight = FontWeight.Bold,
-            fontSize = 10.5.sp,
-        ),
-        color = ClayTheme.colors.textPrimary,
-    )
-}
-
 /**
- * Sticky action bar of the detail page: the estimated plan on one side and the
- * enroll (or settings) action on the other.
+ * Sticky action bar of the detail page:
+ * - Before enrollment: estimated duration + "Enroll" button.
+ * - After enrollment: enrolled badge + "Reset to defaults (10 words)" button.
  */
 @Composable
 fun PackageActionBar(
@@ -164,7 +154,7 @@ fun PackageActionBar(
     estimatedDays: Int,
     isSubmitting: Boolean,
     onEnroll: () -> Unit,
-    onOpenSettings: () -> Unit,
+    onResetToDefault: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     ClayCard(
@@ -219,27 +209,23 @@ fun PackageActionBar(
             }
 
             ClayButton(
-                onClick = if (isEnrolled) onOpenSettings else onEnroll,
+                onClick = if (isEnrolled) onResetToDefault else onEnroll,
                 enabled = !isSubmitting,
-                variant = ClayButtonVariant.Primary,
+                variant = if (isEnrolled) ClayButtonVariant.Secondary else ClayButtonVariant.Primary,
                 cornerRadius = AppCorners.Large,
                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
             ) {
                 BaseIcon(
-                    resource = if (isEnrolled) {
-                        Res.drawable.ic_settings
-                    } else {
-                        Res.drawable.ic_plus
-                    },
+                    resource = if (isEnrolled) Res.drawable.ic_settings else Res.drawable.ic_plus,
                     contentDescription = null,
                     modifier = Modifier.size(15.dp),
-                    tint = ClayTheme.colors.onPrimary,
+                    tint = if (isEnrolled) ClayTheme.colors.onSecondary else ClayTheme.colors.onPrimary,
                 )
                 Spacer(Modifier.size(Spacing.Compact))
                 Text(
                     text = stringResource(
                         if (isEnrolled) {
-                            Res.string.learning_details_enrolled_action
+                            Res.string.learning_settings_reset
                         } else {
                             Res.string.learning_details_enroll
                         },
@@ -248,7 +234,7 @@ fun PackageActionBar(
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 11.sp,
                     ),
-                    color = ClayTheme.colors.onPrimary,
+                    color = if (isEnrolled) ClayTheme.colors.onSecondary else ClayTheme.colors.onPrimary,
                 )
             }
         }

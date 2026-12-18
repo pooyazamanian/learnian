@@ -13,6 +13,8 @@ import com.learnian.core.view.resources.profile_promo_error
 import com.learnian.core.view.resources.profile_sync_done
 import com.learnian.profile.domain.model.ProfilePatch
 import com.learnian.profile.domain.repository.ProfileRepository
+import com.learnian.profile.domain.usecase.SubmitPromoCodeUseCase
+import com.learnian.profile.domain.usecase.UpdateProfileUseCase
 import com.learnian.profile.presentation.mvi.SettingsEffect
 import com.learnian.profile.presentation.mvi.SettingsIntent
 import com.learnian.profile.presentation.mvi.SettingsState
@@ -25,6 +27,8 @@ import org.jetbrains.compose.resources.StringResource
 class SettingsViewModel(
     private val userSettingsRepository: UserSettingsRepository,
     private val profileRepository: ProfileRepository,
+    private val updateProfileUseCase: UpdateProfileUseCase,
+    private val submitPromoCodeUseCase: SubmitPromoCodeUseCase,
 ) : BaseViewModel<SettingsState, SettingsIntent, SettingsEffect>(
     initialState = SettingsState(),
 ) {
@@ -153,7 +157,7 @@ class SettingsViewModel(
                 showToast(Res.string.profile_edit_error)
             },
         ) {
-            profileRepository.updateProfile(patch).fold(
+            updateProfileUseCase(patch).fold(
                 onSuccess = { updated ->
                     updateState {
                         copy(
@@ -192,11 +196,14 @@ class SettingsViewModel(
                 showToast(Res.string.profile_promo_error)
             },
         ) {
-            val result = if (isDiscount) {
-                profileRepository.redeemDiscount(trimmed)
+            val kind = if (isDiscount) {
+                SubmitPromoCodeUseCase.Kind.DISCOUNT
             } else {
-                profileRepository.applyReferral(trimmed)
+                SubmitPromoCodeUseCase.Kind.REFERRAL
             }
+            val result = submitPromoCodeUseCase(
+                SubmitPromoCodeUseCase.Params(code = trimmed, kind = kind),
+            )
 
             result.fold(
                 onSuccess = {

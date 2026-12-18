@@ -50,7 +50,6 @@ import com.learnian.core.view.resources.intro_title
 import com.learnian.intro.domain.usecase.CheckIntroCompletedUseCase
 import com.learnian.intro.presentation.ui.IntroScreen
 import com.learnian.learning.presentation.ui.PackageDetailsScreen
-import com.learnian.learning.presentation.ui.PackageSettingsScreen
 import com.learnian.quiz.presentation.ui.QuizScreen
 import com.learnian.review.presentation.ui.WordDetailScreen
 import com.learnian.review.presentation.ui.WordReviewScreen
@@ -184,16 +183,6 @@ fun App() {
 
                         is AppRoute.PackageDetails -> {
                             PackageDetailsScreen(
-                                packageId = route.packageId,
-                                onBackClick = { navigator.back() },
-                                onOpenSettings = { packageId ->
-                                    navigator.toPackageSettings(packageId)
-                                },
-                            )
-                        }
-
-                        is AppRoute.PackageSettings -> {
-                            PackageSettingsScreen(
                                 packageId = route.packageId,
                                 onBackClick = { navigator.back() },
                             )

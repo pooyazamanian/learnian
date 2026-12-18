@@ -22,6 +22,9 @@ interface LearningApi {
 
     /** Restores Learnian's recommended plan for one package (`DELETE .../plan`). */
     suspend fun resetStudyPlan(packageId: String): Result<Unit>
+
+    /** Resets an active package's daily new-word quota to 10 (`POST .../plan/reset`). */
+    suspend fun restoreDefaultPlan(packageId: String): Result<Unit>
 }
 
 /** Raised when the backend is unreachable or rejects a call. */

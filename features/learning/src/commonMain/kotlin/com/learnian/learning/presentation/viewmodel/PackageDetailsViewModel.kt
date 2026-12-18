@@ -6,24 +6,30 @@ import com.learnian.core.ui.component.toast.ClayToastType
 import com.learnian.core.view.resources.Res
 import com.learnian.core.view.resources.learning_details_enrolled_success
 import com.learnian.core.view.resources.learning_details_error
+import com.learnian.core.view.resources.learning_settings_reset_done
+import com.learnian.core.view.resources.learning_settings_saved
 import com.learnian.learning.domain.model.MAX_DAILY_QUOTA
 import com.learnian.learning.domain.model.MIN_DAILY_QUOTA
 import com.learnian.learning.domain.model.PackageStudySettings
-import com.learnian.learning.domain.repository.LearningRepository
+import com.learnian.learning.domain.model.PracticeMode
+import com.learnian.learning.domain.usecase.GetPackageDetailsUseCase
+import com.learnian.learning.domain.usecase.RestorePackageDefaultPlanUseCase
 import com.learnian.learning.domain.usecase.SavePackageStudyPlanUseCase
 import com.learnian.learning.presentation.mapper.toUiMessage
 import com.learnian.learning.presentation.mvi.PackageDetailsEffect
 import com.learnian.learning.presentation.mvi.PackageDetailsIntent
 import com.learnian.learning.presentation.mvi.PackageDetailsState
 import kotlinx.coroutines.Job
+import org.jetbrains.compose.resources.StringResource
 
 /**
- * Drives the package detail page: loads the package from the catalog, keeps the chosen
- * study plan and sends the enrollment through the plan use case.
+ * Drives the package detail page through domain UseCases: loads package details,
+ * saves daily new-word count changes inline, or restores the default (10 words).
  */
 class PackageDetailsViewModel(
-    private val repository: LearningRepository,
+    private val getPackageDetails: GetPackageDetailsUseCase,
     private val savePackageStudyPlan: SavePackageStudyPlanUseCase,
+    private val restorePackageDefaultPlan: RestorePackageDefaultPlanUseCase,
 ) : BaseViewModel<PackageDetailsState, PackageDetailsIntent, PackageDetailsEffect>(
     PackageDetailsState(),
 ) {
@@ -45,10 +51,9 @@ class PackageDetailsViewModel(
                 updateState { copy(selectedQuota = quota) }
             }
 
-            is PackageDetailsIntent.ModeSelected -> updateState { copy(selectedMode = intent.mode) }
-            PackageDetailsIntent.Enroll -> enroll()
-            PackageDetailsIntent.OpenSettings ->
-                sendEffect(PackageDetailsEffect.OpenSettings(currentState.packageId))
+            PackageDetailsIntent.Enroll -> submitPlan(successMessage = Res.string.learning_details_enrolled_success)
+            PackageDetailsIntent.SavePlan -> submitPlan(successMessage = Res.string.learning_settings_saved)
+            PackageDetailsIntent.ResetToDefault -> resetToDefault()
         }
     }
 
@@ -57,40 +62,36 @@ class PackageDetailsViewModel(
         loadJob?.cancel()
         loadJob = launchWithHandler {
             updateState { copy(packageId = packageId, isLoading = true, errorMessage = null) }
-            val details = repository.getCatalog().getOrNull()?.detailsOf(packageId)
-            if (details == null) {
-                val message = UiText.Resource(Res.string.learning_details_error).asStringAsync()
-                updateState { copy(isLoading = false, errorMessage = message) }
-                return@launchWithHandler
-            }
-            val enrollment = details.enrollment
-            updateState {
-                val initialQuota = when {
-                    resetPlan && enrollment != null -> enrollment.dailyQuota
-                    resetPlan -> details.recommendedPlan.dailyNewWords
-                    else -> selectedQuota
-                }
-                val initialMode = when {
-                    resetPlan && enrollment != null -> enrollment.practiceMode
-                    resetPlan -> details.recommendedPlan.practiceMode
-                    else -> selectedMode
-                }
-                copy(
-                    isLoading = false,
-                    data = details,
-                    cachedData = details,
-                    errorMessage = null,
-                    selectedQuota = initialQuota.coerceIn(
-                        MIN_DAILY_QUOTA,
-                        minOf(MAX_DAILY_QUOTA, details.dailyCapacity),
-                    ),
-                    selectedMode = initialMode,
-                )
-            }
+            getPackageDetails(packageId).fold(
+                onSuccess = { details ->
+                    val enrollment = details.enrollment
+                    updateState {
+                        val initialQuota = when {
+                            resetPlan && enrollment != null -> enrollment.dailyQuota
+                            resetPlan -> details.recommendedPlan.dailyNewWords
+                            else -> selectedQuota
+                        }
+                        copy(
+                            isLoading = false,
+                            data = details,
+                            cachedData = details,
+                            errorMessage = null,
+                            selectedQuota = initialQuota.coerceIn(
+                                MIN_DAILY_QUOTA,
+                                minOf(MAX_DAILY_QUOTA, details.dailyCapacity),
+                            ),
+                        )
+                    }
+                },
+                onFailure = { error ->
+                    val message = error.toUiMessage(Res.string.learning_details_error).asStringAsync()
+                    updateState { copy(isLoading = false, errorMessage = message) }
+                },
+            )
         }
     }
 
-    private fun enroll() {
+    private fun submitPlan(successMessage: StringResource) {
         val details = currentState.data ?: return
         if (currentState.isSubmitting) return
         submitJob?.cancel()
@@ -98,7 +99,7 @@ class PackageDetailsViewModel(
             updateState { copy(isSubmitting = true) }
             val settings = PackageStudySettings(
                 dailyQuota = currentState.selectedQuota,
-                practiceMode = currentState.selectedMode,
+                practiceMode = PracticeMode.FLASHCARDS,
                 isActive = true,
                 dailyCapacity = details.dailyCapacity,
             )
@@ -112,11 +113,41 @@ class PackageDetailsViewModel(
                     updateState { copy(isSubmitting = false) }
                     sendEffect(
                         PackageDetailsEffect.ShowToast(
-                            message = UiText.Resource(Res.string.learning_details_enrolled_success),
+                            message = UiText.Resource(successMessage),
                             type = ClayToastType.Success,
                         ),
                     )
                     load(packageId = details.packageInfo.id, resetPlan = true)
+                },
+                onFailure = { error ->
+                    updateState { copy(isSubmitting = false) }
+                    sendEffect(
+                        PackageDetailsEffect.ShowToast(
+                            message = error.toUiMessage(Res.string.learning_details_error),
+                            type = ClayToastType.Error,
+                        ),
+                    )
+                },
+            )
+        }
+    }
+
+    private fun resetToDefault() {
+        val packageId = currentState.data?.packageInfo?.id ?: return
+        if (currentState.isSubmitting) return
+        submitJob?.cancel()
+        submitJob = launchWithHandler {
+            updateState { copy(isSubmitting = true) }
+            restorePackageDefaultPlan(packageId).fold(
+                onSuccess = {
+                    updateState { copy(isSubmitting = false) }
+                    sendEffect(
+                        PackageDetailsEffect.ShowToast(
+                            message = UiText.Resource(Res.string.learning_settings_reset_done),
+                            type = ClayToastType.Success,
+                        ),
+                    )
+                    load(packageId = packageId, resetPlan = true)
                 },
                 onFailure = { error ->
                     updateState { copy(isSubmitting = false) }

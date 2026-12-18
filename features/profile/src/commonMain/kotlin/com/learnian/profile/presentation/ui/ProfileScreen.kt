@@ -165,11 +165,9 @@ fun ProfileScreen(
 
             // 4. Learning & Repetition Settings Card
             ProfileLearningSettingsCard(
-                dailyWordGoal = settings.dailyWordGoal,
                 autoFsrsEnabled = settings.autoFsrsEnabled,
                 audioAccent = settings.audioAccent,
                 dailyReminderTime = settings.dailyReminderTime,
-                onDailyWordGoalChange = { viewModel.dispatch(SettingsIntent.SetDailyWordGoal(it)) },
                 onAutoFsrsChange = { viewModel.dispatch(SettingsIntent.SetAutoFsrsEnabled(it)) },
                 onAudioAccentChange = { viewModel.dispatch(SettingsIntent.SetAudioAccent(it)) },
                 onDailyReminderClick = { viewModel.dispatch(SettingsIntent.CycleDailyReminderTime) },

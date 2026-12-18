@@ -23,6 +23,9 @@ interface LearningRepository : BaseRepository<LearningCatalog> {
         settings: PackageStudySettings,
     ): Result<Unit>
 
-    /** Restores the package to Learnian's recommended defaults on the server. */
+    /** Switches the package off on the server (`DELETE .../plan`). */
     suspend fun resetStudyPlan(packageId: String): Result<Unit>
+
+    /** Resets the package's daily new-word quota to 10 while keeping it active. */
+    suspend fun restoreDefaultPlan(packageId: String): Result<Unit>
 }

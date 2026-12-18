@@ -44,6 +44,10 @@ class LearningRemoteApi(
         client.deleteUnit(urlString = planPath(packageId))
     }
 
+    override suspend fun restoreDefaultPlan(packageId: String): Result<Unit> = request {
+        client.postUnit(urlString = "${planPath(packageId)}/reset")
+    }
+
     private suspend fun <T> request(block: suspend () -> NetworkResult<T>): Result<T> = try {
         when (val response = withTimeout(AppConfig.API_TIMEOUT_MS) { block() }) {
             is NetworkResult.Success -> Result.success(response.data)

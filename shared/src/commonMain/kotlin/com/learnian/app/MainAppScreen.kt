@@ -275,7 +275,7 @@ fun MainAppScreen(
                                     onNavigateToRoute?.invoke(AppRoute.PackageDetails(packageId))
                                 },
                                 onOpenPackageSettings = { packageId ->
-                                    onNavigateToRoute?.invoke(AppRoute.PackageSettings(packageId))
+                                    onNavigateToRoute?.invoke(AppRoute.PackageDetails(packageId))
                                 },
                                 onStartStudy = {
                                     onNavigateToRoute?.invoke(AppRoute.Quiz)
