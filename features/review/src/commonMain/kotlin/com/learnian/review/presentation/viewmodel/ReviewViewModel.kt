@@ -4,9 +4,12 @@ import com.learnian.base.BaseViewModel
 import com.learnian.base.UiText
 import com.learnian.core.ui.component.toast.ClayToastType
 import com.learnian.core.view.resources.Res
+import com.learnian.core.view.resources.review_again_requeued
 import com.learnian.core.view.resources.review_audio_playing
 import com.learnian.core.view.resources.review_bookmark_added
 import com.learnian.core.view.resources.review_bookmark_removed
+import com.learnian.core.view.resources.review_browse_done
+import com.learnian.core.view.resources.review_browse_empty
 import com.learnian.core.view.resources.review_error_bookmark
 import com.learnian.core.view.resources.review_error_load
 import com.learnian.core.view.resources.review_error_rate
@@ -14,6 +17,7 @@ import com.learnian.core.view.resources.review_session_done
 import com.learnian.core.view.resources.review_session_empty
 import com.learnian.review.domain.model.FsrsRating
 import com.learnian.review.domain.model.ReviewQueueCard
+import com.learnian.review.domain.usecase.GetFreeBrowseWordIdsUseCase
 import com.learnian.review.domain.usecase.GetReviewQueueUseCase
 import com.learnian.review.domain.usecase.GetWordDetailUseCase
 import com.learnian.review.domain.usecase.RateWordUseCase
@@ -43,13 +47,29 @@ class ReviewViewModel(
     private val toggleBookmarkUseCase: ToggleBookmarkUseCase,
     private val getReviewQueueUseCase: GetReviewQueueUseCase,
     private val submitReviewAnswerUseCase: SubmitReviewAnswerUseCase,
+    private val getFreeBrowseWordIdsUseCase: GetFreeBrowseWordIdsUseCase,
 ) : BaseViewModel<ReviewState, ReviewIntent, ReviewEffect>(ReviewState()) {
 
     override fun onIntent(intent: ReviewIntent) {
         when (intent) {
             is ReviewIntent.StartSession -> startSession()
+            is ReviewIntent.StartFreeBrowse -> startFreeBrowse(intent.startWordId)
             is ReviewIntent.LoadWord -> loadWord(wordId = intent.wordId, force = false)
-            is ReviewIntent.RefreshWord -> loadWord(wordId = currentState.currentWordId, force = true)
+            is ReviewIntent.RefreshWord -> loadWord(
+                wordId = currentState.currentWordId,
+                force = true,
+                cardId = currentState.sessionCard?.cardId,
+            )
+
+            is ReviewIntent.RevealAnswer -> updateState { copy(isAnswerRevealed = true) }
+            is ReviewIntent.SetBrowseSelfTest -> updateState {
+                copy(
+                    isBrowseSelfTest = intent.enabled,
+                    isAnswerRevealed = !intent.enabled,
+                )
+            }
+
+            is ReviewIntent.NextBrowseWord -> nextBrowseWord()
             is ReviewIntent.RateWord -> rateCurrent(rating = intent.rating)
             is ReviewIntent.ToggleBookmark -> toggleBookmark()
             is ReviewIntent.PlayAudio -> playAudio(intent.locale)
@@ -73,8 +93,8 @@ class ReviewViewModel(
 
         launchWithHandler {
             getReviewQueueUseCase().fold(
-                onSuccess = { cards ->
-                    if (cards.isEmpty()) {
+                onSuccess = { page ->
+                    if (page.cards.isEmpty()) {
                         updateState { copy(isLoading = false) }
                         sendEffect(
                             ReviewEffect.ShowToast(
@@ -84,8 +104,17 @@ class ReviewViewModel(
                         )
                         sendEffect(ReviewEffect.NavigateBack)
                     } else {
-                        updateState { copy(sessionCards = cards, sessionIndex = 0) }
-                        loadSessionCard(cards.first())
+                        updateState {
+                            copy(
+                                sessionCards = page.cards,
+                                sessionIndex = 0,
+                                sessionCompletedOffset = 0,
+                                sessionRemainingOnServer = page.remainingAfterPage,
+                                isAnswerRevealed = false,
+                                isFreeBrowse = false,
+                            )
+                        }
+                        loadSessionCard(page.cards.first())
                     }
                 },
                 onFailure = {
@@ -96,8 +125,66 @@ class ReviewViewModel(
         }
     }
 
+    private fun loadNextSessionPage(completedCount: Int) {
+        updateState {
+            copy(
+                isLoading = true,
+                isRating = false,
+                isAnswerRevealed = false,
+                errorMessage = null,
+            )
+        }
+
+        launchWithHandler {
+            getReviewQueueUseCase().fold(
+                onSuccess = { page ->
+                    if (page.cards.isEmpty()) {
+                        finishSession()
+                    } else {
+                        updateState {
+                            copy(
+                                sessionCards = page.cards,
+                                sessionIndex = 0,
+                                sessionCompletedOffset = completedCount,
+                                sessionRemainingOnServer = page.remainingAfterPage,
+                                isAnswerRevealed = false,
+                            )
+                        }
+                        loadSessionCard(page.cards.first())
+                    }
+                },
+                onFailure = {
+                    val message = UiText.Resource(Res.string.review_error_load).asStringAsync()
+                    updateState { copy(isLoading = false, errorMessage = message) }
+                },
+            )
+        }
+    }
+
+    private fun finishSession() {
+        updateState {
+            copy(
+                isLoading = false,
+                isRating = false,
+                isAnswerRevealed = false,
+                sessionCards = emptyList(),
+                sessionIndex = 0,
+                sessionCompletedOffset = 0,
+                sessionRemainingOnServer = 0,
+            )
+        }
+        sendEffect(
+            ReviewEffect.ShowToast(
+                message = UiText.Resource(Res.string.review_session_done),
+                type = ClayToastType.Success,
+            ),
+        )
+        sendEffect(ReviewEffect.NavigateBack)
+    }
+
     private fun loadSessionCard(card: ReviewQueueCard) {
-        loadWord(wordId = card.vocabularyId, force = true)
+        updateState { copy(isAnswerRevealed = false) }
+        loadWord(wordId = card.vocabularyId, force = true, cardId = card.cardId)
     }
 
     private fun rateSessionCard(rating: FsrsRating) {
@@ -109,27 +196,42 @@ class ReviewViewModel(
         launchWithHandler {
             submitReviewAnswerUseCase(card.cardId, rating).fold(
                 onSuccess = {
-                    val cards = currentState.sessionCards
+                    val existingCards = currentState.sessionCards
+                    val cards = if (rating == FsrsRating.AGAIN) {
+                        // Standard Anki/FSRS intra-session re-queue: Again puts the
+                        // card into short learning/relearning so it returns later
+                        // in this same session.
+                        existingCards + card
+                    } else {
+                        existingCards
+                    }
+                    if (rating == FsrsRating.AGAIN) {
+                        sendEffect(
+                            ReviewEffect.ShowToast(
+                                message = UiText.Resource(Res.string.review_again_requeued),
+                                type = ClayToastType.Info,
+                            ),
+                        )
+                    }
                     val nextIndex = currentState.sessionIndex + 1
                     if (nextIndex >= cards.size) {
-                        // The server queue is finished: leave the session
-                        // instead of showing a stale card again.
+                        if (currentState.hasMoreSessionCards) {
+                            // Automatically load the next page of due cards from the server.
+                            loadNextSessionPage(
+                                completedCount = currentState.sessionCompletedOffset + cards.size,
+                            )
+                        } else {
+                            finishSession()
+                        }
+                    } else {
                         updateState {
                             copy(
                                 isRating = false,
-                                sessionCards = emptyList(),
-                                sessionIndex = 0,
+                                isAnswerRevealed = false,
+                                sessionCards = cards,
+                                sessionIndex = nextIndex,
                             )
                         }
-                        sendEffect(
-                            ReviewEffect.ShowToast(
-                                message = UiText.Resource(Res.string.review_session_done),
-                                type = ClayToastType.Success,
-                            ),
-                        )
-                        sendEffect(ReviewEffect.NavigateBack)
-                    } else {
-                        updateState { copy(isRating = false, sessionIndex = nextIndex) }
                         loadSessionCard(cards[nextIndex])
                     }
                 },
@@ -147,10 +249,80 @@ class ReviewViewModel(
     }
 
     // ------------------------------------------------------------------
+    // FSRS-safe free browse & self-test
+    // ------------------------------------------------------------------
+
+    private fun startFreeBrowse(startWordId: String?) {
+        updateState {
+            ReviewState(
+                isLoading = true,
+                isFreeBrowse = true,
+                isBrowseSelfTest = false,
+                isAnswerRevealed = true,
+            )
+        }
+
+        launchWithHandler {
+            getFreeBrowseWordIdsUseCase(startWordId).fold(
+                onSuccess = { wordIds ->
+                    if (wordIds.isEmpty()) {
+                        updateState { copy(isLoading = false) }
+                        sendEffect(
+                            ReviewEffect.ShowToast(
+                                message = UiText.Resource(Res.string.review_browse_empty),
+                                type = ClayToastType.Info,
+                            ),
+                        )
+                        sendEffect(ReviewEffect.NavigateBack)
+                    } else {
+                        updateState {
+                            copy(
+                                isFreeBrowse = true,
+                                isBrowseSelfTest = false,
+                                isAnswerRevealed = true,
+                                browseWordIds = wordIds,
+                                browseIndex = 0,
+                            )
+                        }
+                        loadWord(wordId = wordIds.first(), force = true)
+                    }
+                },
+                onFailure = {
+                    val message = UiText.Resource(Res.string.review_error_load).asStringAsync()
+                    updateState { copy(isLoading = false, errorMessage = message) }
+                },
+            )
+        }
+    }
+
+    private fun nextBrowseWord() {
+        val wordIds = currentState.browseWordIds
+        val nextIndex = currentState.browseIndex + 1
+        if (nextIndex >= wordIds.size) {
+            sendEffect(
+                ReviewEffect.ShowToast(
+                    message = UiText.Resource(Res.string.review_browse_done),
+                    type = ClayToastType.Success,
+                ),
+            )
+            sendEffect(ReviewEffect.NavigateBack)
+            return
+        }
+        val shouldReveal = !currentState.isBrowseSelfTest
+        updateState {
+            copy(
+                browseIndex = nextIndex,
+                isAnswerRevealed = shouldReveal,
+            )
+        }
+        loadWord(wordId = wordIds[nextIndex], force = true)
+    }
+
+    // ------------------------------------------------------------------
     // Single word
     // ------------------------------------------------------------------
 
-    private fun loadWord(wordId: String, force: Boolean) {
+    private fun loadWord(wordId: String, force: Boolean, cardId: String? = null) {
         if (wordId.isBlank()) return
         if (!force && currentState.currentWordId == wordId && currentState.wordData != null) return
 
@@ -167,7 +339,7 @@ class ReviewViewModel(
         }
 
         launchWithHandler {
-            getWordDetailUseCase(wordId).fold(
+            getWordDetailUseCase(wordId, cardId).fold(
                 onSuccess = { word ->
                     updateState {
                         copy(

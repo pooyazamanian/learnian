@@ -8,6 +8,7 @@ import com.learnian.review.domain.model.FsrsRating
 import com.learnian.review.domain.model.LibraryWord
 import com.learnian.review.domain.model.ReviewLibrary
 import com.learnian.review.domain.model.ReviewQueueCard
+import com.learnian.review.domain.model.ReviewQueuePage
 import com.learnian.review.domain.model.WordMasteryStatus
 import com.learnian.review.domain.model.WordReviewData
 import com.learnian.review.domain.model.buildReviewLibrary
@@ -36,8 +37,11 @@ class ReviewRepositoryImpl(
     private val cache = mutableMapOf<String, WordReviewData>()
     private val bookmarkOverrides = mutableMapOf<String, Boolean>()
 
-    override suspend fun getWordDetail(wordId: String): Result<WordReviewData> {
-        return api.fetchWordDetail(wordId)
+    override suspend fun getWordDetail(
+        wordId: String,
+        cardId: String?,
+    ): Result<WordReviewData> {
+        return api.fetchWordDetail(wordId, cardId)
             .map { dto -> dto.toDomain(wordId) }
             .recoverCatching { error -> cache[wordId] ?: throw error }
             .map { resolved ->
@@ -59,9 +63,9 @@ class ReviewRepositoryImpl(
             .map { words -> buildReviewLibrary(words.map(::toLibraryWord)) }
     }
 
-    override suspend fun getReviewQueue(): Result<List<ReviewQueueCard>> {
+    override suspend fun getReviewQueue(): Result<ReviewQueuePage> {
         return api.fetchQueue().map { page ->
-            page.cards.mapNotNull { card ->
+            val cards = page.cards.mapNotNull { card ->
                 val cardId = card.cardId
                 val vocabularyId = card.vocabularyId
                 if (cardId.isNullOrBlank() || vocabularyId.isNullOrBlank()) {
@@ -72,9 +76,14 @@ class ReviewRepositoryImpl(
                         vocabularyId = vocabularyId,
                         senseId = card.senseId.orEmpty(),
                         mode = card.mode.orEmpty(),
+                        prompt = card.prompt.orEmpty(),
+                        answer = card.answer.orEmpty(),
+                        state = card.state.orEmpty(),
                     )
                 }
             }
+            val remaining = (page.newRemainingToday + page.reviewRemainingToday).coerceAtLeast(0)
+            ReviewQueuePage(cards = cards, remainingAfterPage = remaining)
         }
     }
 

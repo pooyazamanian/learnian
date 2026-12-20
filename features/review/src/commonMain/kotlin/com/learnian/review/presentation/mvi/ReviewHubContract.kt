@@ -36,6 +36,7 @@ sealed interface ReviewHubIntent : UiIntent {
     data class ToggleSaved(val wordId: String) : ReviewHubIntent
     data class OpenWord(val wordId: String) : ReviewHubIntent
     data class StartReview(val wordId: String) : ReviewHubIntent
+    data object StartFreeBrowse : ReviewHubIntent
 }
 
 /** Immutable MVI state of the hub. */
@@ -58,6 +59,7 @@ data class ReviewHubState(
 sealed interface ReviewHubEffect : UiEffect {
     data class OpenWordDetail(val wordId: String) : ReviewHubEffect
     data class StartQuickReview(val wordId: String) : ReviewHubEffect
+    data object OpenFreeBrowse : ReviewHubEffect
     data class ShowToast(
         val message: UiText,
         val type: ClayToastType = ClayToastType.Info,

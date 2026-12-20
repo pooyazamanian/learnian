@@ -349,6 +349,21 @@
     <string name="review_error_bookmark">Could not update the bookmark. Please try again.</string>
     <string name="review_session_empty">No words are due right now.</string>
     <string name="review_session_done">Today's review is finished.</string>
+    <string name="review_show_answer">Show answer</string>
+    <string name="review_front_recall_hint">Recall the answer in your head, then tap Show answer</string>
+    <string name="review_mode_word_to_fa">English → Persian</string>
+    <string name="review_mode_fa_to_word">Persian → English</string>
+    <string name="review_mode_word_to_en">English → Definition</string>
+    <string name="review_mode_en_to_word">Definition → English</string>
+    <string name="review_again_requeued">Added to the end of this session to review again.</string>
+    <string name="review_free_browse_button">Free review (no FSRS change)</string>
+    <string name="review_free_browse_badge">Free review • FSRS schedule unchanged</string>
+    <string name="review_free_mode_read">Read only</string>
+    <string name="review_free_mode_quiz">Self-test</string>
+    <string name="review_next_word">Next word</string>
+    <string name="review_finish_browse">Finish review</string>
+    <string name="review_browse_empty">No words available for free review yet.</string>
+    <string name="review_browse_done">Free review finished.</string>
 
     <!-- Quiz Feature Strings -->
     <string name="quiz_title">Vocabulary Quiz</string>

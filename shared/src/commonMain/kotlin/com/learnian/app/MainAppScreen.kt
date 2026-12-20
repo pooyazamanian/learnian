@@ -293,7 +293,14 @@ fun MainAppScreen(
                                     onNavigateToRoute?.invoke(AppRoute.WordDetail(wordId))
                                 },
                                 onStartReview = { wordId ->
-                                    onNavigateToRoute?.invoke(AppRoute.WordReview(wordId))
+                                    onNavigateToRoute?.invoke(
+                                        AppRoute.WordReview(wordId = wordId, freeBrowse = true),
+                                    )
+                                },
+                                onStartFreeBrowse = {
+                                    onNavigateToRoute?.invoke(
+                                        AppRoute.WordReview(freeBrowse = true),
+                                    )
                                 },
                             )
                             MainBottomTab.Profile -> StatsScreen(

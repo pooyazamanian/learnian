@@ -38,11 +38,20 @@ class ReviewApi(
      * parameter, so a value the server does not know is a plain `404`; the
      * server never validates its shape.
      */
-    suspend fun fetchWordDetail(wordId: String): kotlin.Result<WordDetailDto> {
+    suspend fun fetchWordDetail(
+        wordId: String,
+        cardId: String? = null,
+    ): kotlin.Result<WordDetailDto> {
+        val params = buildMap<String, Any> {
+            put("word", wordId)
+            if (!cardId.isNullOrBlank()) {
+                put("card_id", cardId)
+            }
+        }
         return request {
             client.get<WordDetailDto>(
                 urlString = "words",
-                params = mapOf("word" to wordId),
+                params = params,
             )
         }
     }

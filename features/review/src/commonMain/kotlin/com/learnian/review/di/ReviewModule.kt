@@ -3,6 +3,7 @@ package com.learnian.review.di
 import com.learnian.review.data.remote.ReviewApi
 import com.learnian.review.data.repository.ReviewRepositoryImpl
 import com.learnian.review.domain.repository.ReviewRepository
+import com.learnian.review.domain.usecase.GetFreeBrowseWordIdsUseCase
 import com.learnian.review.domain.usecase.GetReviewLibraryUseCase
 import com.learnian.review.domain.usecase.GetReviewQueueUseCase
 import com.learnian.review.domain.usecase.GetWordDetailUseCase
@@ -31,6 +32,7 @@ val reviewModule: Module = module {
     factoryOf(::GetWordDetailUseCase)
     factoryOf(::RateWordUseCase)
     factoryOf(::ToggleBookmarkUseCase)
+    factoryOf(::GetFreeBrowseWordIdsUseCase)
     factoryOf(::GetReviewLibraryUseCase)
     factoryOf(::GetReviewQueueUseCase)
     factoryOf(::SubmitReviewAnswerUseCase)

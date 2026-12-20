@@ -185,6 +185,7 @@ fun App() {
                         is AppRoute.WordReview -> {
                             WordReviewScreen(
                                 wordId = route.wordId,
+                                freeBrowse = route.freeBrowse,
                                 onBackClick = { navigator.back() },
                                 onNavigateToWordDetail = { wordId ->
                                     navigator.toWordDetail(wordId)

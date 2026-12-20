@@ -50,6 +50,7 @@ import org.koin.compose.viewmodel.koinViewModel
 fun ReviewHubScreen(
     onNavigateToWordDetail: (String) -> Unit,
     onStartReview: (String) -> Unit,
+    onStartFreeBrowse: () -> Unit = {},
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(
         horizontal = AppPaddings.ScreenHorizontal,
@@ -71,6 +72,7 @@ fun ReviewHubScreen(
             when (effect) {
                 is ReviewHubEffect.OpenWordDetail -> onNavigateToWordDetail(effect.wordId)
                 is ReviewHubEffect.StartQuickReview -> onStartReview(effect.wordId)
+                ReviewHubEffect.OpenFreeBrowse -> onStartFreeBrowse()
                 is ReviewHubEffect.ShowToast -> toastHostState.show(
                     toastScope,
                     effect.message.asStringAsync(),
@@ -115,6 +117,9 @@ fun ReviewHubScreen(
                     },
                     onQuickReview = { wordId ->
                         viewModel.dispatch(ReviewHubIntent.StartReview(wordId))
+                    },
+                    onStartFreeBrowse = {
+                        viewModel.dispatch(ReviewHubIntent.StartFreeBrowse)
                     },
                 )
 

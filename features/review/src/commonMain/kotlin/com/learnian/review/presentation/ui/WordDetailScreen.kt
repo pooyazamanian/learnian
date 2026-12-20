@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -18,28 +17,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.learnian.base.UiText
-import com.learnian.core.ui.component.card.ClayCard
 import com.learnian.core.ui.component.header.ClayScreenHeader
 import com.learnian.core.ui.component.shimmer.ShimmerBox
 import com.learnian.core.ui.component.shimmer.ShimmerCard
 import com.learnian.core.ui.component.shimmer.ShimmerCircle
 import com.learnian.core.ui.component.shimmer.rememberShimmerBrush
-import com.learnian.core.ui.component.toast.ClayToastType
 import com.learnian.core.ui.component.toast.rememberClayToastHostState
-import com.learnian.core.ui.theme.AppCorners
-import com.learnian.core.ui.theme.AppTypography
-import com.learnian.core.ui.theme.ClayTheme
 import com.learnian.core.ui.theme.Spacing
 import com.learnian.core.view.resources.Res
 import com.learnian.core.view.resources.review_level_lesson_format
-import com.learnian.core.view.resources.review_rated_success
-import com.learnian.core.view.resources.word_detail_rating_prompt
 import com.learnian.core.view.resources.word_detail_title
-import com.learnian.review.presentation.component.ReviewFsrsRatingBar
 import com.learnian.review.presentation.component.WordDetailContent
 import com.learnian.review.presentation.mvi.ReviewEffect
 import com.learnian.review.presentation.mvi.ReviewIntent
@@ -51,10 +39,8 @@ import org.koin.compose.viewmodel.koinViewModel
 /**
  * Deep-dive word detail screen (the "دیدن جزئیات کلمه" flow).
  *
- * Navigation passes only a `wordId`; the ViewModel resolves the full payload
- * from the server (falling back to the offline catalog) and renders every
- * available section. A sticky FSRS bar lets the user grade the word right after
- * reading it.
+ * Strictly read-only: inspecting a word from the dictionary, notebook, or
+ * active flashcard never mutates FSRS scheduling state.
  */
 @Composable
 fun WordDetailScreen(
@@ -75,11 +61,7 @@ fun WordDetailScreen(
         viewModel.effect.collect { effect ->
             when (effect) {
                 is ReviewEffect.NavigateBack -> onBackClick()
-                is ReviewEffect.WordRatedSuccessfully -> {
-                    val message = UiText.Resource(Res.string.review_rated_success).asStringAsync()
-                    toastHostState.show(toastScope, message, ClayToastType.Success)
-                }
-
+                is ReviewEffect.WordRatedSuccessfully -> Unit
                 is ReviewEffect.NavigateToWordDetail -> Unit
                 is ReviewEffect.ShowToast -> {
                     val message = effect.message.asStringAsync()
@@ -132,41 +114,13 @@ fun WordDetailScreen(
 
                 Spacer(modifier = Modifier.height(Spacing.Large))
             }
-
-            ClayCard(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = Spacing.Medium, vertical = Spacing.Small),
-                backgroundColor = ClayTheme.colors.surface,
-                cornerRadius = AppCorners.XL,
-                padding = Spacing.Comfortable,
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.Small)) {
-                    Text(
-                        text = stringResource(Res.string.word_detail_rating_prompt),
-                        style = AppTypography.labelMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 12.sp,
-                        ),
-                        color = ClayTheme.colors.textSecondary,
-                    )
-
-                    ReviewFsrsRatingBar(
-                        intervals = word.fsrsIntervals,
-                        onRateClick = { rating ->
-                            viewModel.dispatch(ReviewIntent.RateWord(rating))
-                        },
-                        enabled = !state.isRating,
-                    )
-                }
-            }
         }
     }
 }
 
 /**
- * Skeleton loading mirroring the real word-detail layout: header row, word
- * hero card, section cards and the sticky FSRS rating card.
+ * Skeleton loading mirroring the real read-only word-detail layout: header row,
+ * word hero card and section cards.
  */
 @Composable
 private fun WordDetailSkeleton(modifier: Modifier = Modifier) {
@@ -210,13 +164,5 @@ private fun WordDetailSkeleton(modifier: Modifier = Modifier) {
                 )
             }
         }
-
-        ShimmerCard(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = Spacing.Medium, vertical = Spacing.Small)
-                .height(96.dp),
-            brush = shimmer,
-        )
     }
 }

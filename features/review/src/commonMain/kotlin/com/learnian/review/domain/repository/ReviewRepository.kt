@@ -3,7 +3,7 @@ package com.learnian.review.domain.repository
 import com.learnian.base.BaseRepository
 import com.learnian.review.domain.model.FsrsRating
 import com.learnian.review.domain.model.ReviewLibrary
-import com.learnian.review.domain.model.ReviewQueueCard
+import com.learnian.review.domain.model.ReviewQueuePage
 import com.learnian.review.domain.model.WordReviewData
 
 /**
@@ -14,7 +14,7 @@ interface ReviewRepository : BaseRepository<WordReviewData> {
     /**
      * Retrieves the complete vocabulary and review data for the specified [wordId].
      */
-    suspend fun getWordDetail(wordId: String): Result<WordReviewData>
+    suspend fun getWordDetail(wordId: String, cardId: String? = null): Result<WordReviewData>
 
     /**
      * Loads the review hub snapshot: every vocabulary card enriched with its
@@ -23,9 +23,10 @@ interface ReviewRepository : BaseRepository<WordReviewData> {
     suspend fun getLibrary(): Result<ReviewLibrary>
 
     /**
-     * Loads today's review queue exactly as the server ordered it.
+     * Loads the next page of today's review queue exactly as the server ordered it,
+     * along with how many additional cards remain due after this page.
      */
-    suspend fun getReviewQueue(): Result<List<ReviewQueueCard>>
+    suspend fun getReviewQueue(): Result<ReviewQueuePage>
 
     /**
      * Grades one queue card, so the server can schedule it and report the next

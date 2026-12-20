@@ -6,7 +6,7 @@ import com.learnian.review.domain.repository.ReviewRepository
 class GetWordDetailUseCase(
     private val repository: ReviewRepository,
 ) {
-    suspend operator fun invoke(wordId: String): Result<WordReviewData> {
-        return repository.getWordDetail(wordId)
+    suspend operator fun invoke(wordId: String, cardId: String? = null): Result<WordReviewData> {
+        return repository.getWordDetail(wordId, cardId)
     }
 }

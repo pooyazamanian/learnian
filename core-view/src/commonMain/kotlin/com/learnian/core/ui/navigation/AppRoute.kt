@@ -46,7 +46,10 @@ sealed class AppRoute {
      * queue; a [wordId] opens that one server word (e.g. from the review hub).
      * There is no placeholder id, because the server would answer it with 404.
      */
-    data class WordReview(val wordId: String? = null) : AppRoute()
+    data class WordReview(
+        val wordId: String? = null,
+        val freeBrowse: Boolean = false,
+    ) : AppRoute()
 
     /** In-depth word detail pushed from the review hub or a review card. */
     data class WordDetail(val wordId: String) : AppRoute()

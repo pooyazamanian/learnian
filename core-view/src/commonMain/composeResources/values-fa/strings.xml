@@ -349,6 +349,21 @@
     <string name="review_error_bookmark">تغییر وضعیت نشانک ممکن نشد. دوباره تلاش کن.</string>
     <string name="review_session_empty">اکنون واژه‌ای برای مرور نیست.</string>
     <string name="review_session_done">مرور امروز تمام شد.</string>
+    <string name="review_show_answer">نمایش جواب</string>
+    <string name="review_front_recall_hint">ابتدا پاسخ را در ذهن خود بیاورید، سپس دکمه نمایش جواب را بزنید</string>
+    <string name="review_mode_word_to_fa">انگلیسی ← فارسی</string>
+    <string name="review_mode_fa_to_word">فارسی ← انگلیسی</string>
+    <string name="review_mode_word_to_en">انگلیسی ← تعریف</string>
+    <string name="review_mode_en_to_word">تعریف ← انگلیسی</string>
+    <string name="review_again_requeued">برای تکرار مجدد به انتهای همین جلسه اضافه شد.</string>
+    <string name="review_free_browse_button">بازبینی آزاد واژگان (بدون تغییر FSRS)</string>
+    <string name="review_free_browse_badge">بازبینی آزاد • بدون تغییر برنامه FSRS</string>
+    <string name="review_free_mode_read">مطالعه آزاد</string>
+    <string name="review_free_mode_quiz">خودآزمایی</string>
+    <string name="review_next_word">واژه بعدی</string>
+    <string name="review_finish_browse">پایان بازبینی</string>
+    <string name="review_browse_empty">هنوز واژه‌ای برای بازبینی آزاد ندارید.</string>
+    <string name="review_browse_done">بازبینی آزاد تمام شد.</string>
 
     <!-- Quiz Feature Strings -->
     <string name="quiz_title">آزمون واژگان روزانه</string>

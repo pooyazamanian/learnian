@@ -31,6 +31,7 @@ import com.learnian.core.view.resources.review_days_format
 import com.learnian.core.view.resources.review_filter_all
 import com.learnian.core.view.resources.review_filter_frequent
 import com.learnian.core.view.resources.review_filter_needs_review
+import com.learnian.core.view.resources.review_free_browse_button
 import com.learnian.core.view.resources.review_hours_ago_format
 import com.learnian.core.view.resources.review_last_reviewed_format
 import com.learnian.core.view.resources.review_next_review_format
@@ -71,6 +72,7 @@ fun ReviewNotebookSection(
     onFilterChange: (NotebookFilter) -> Unit,
     onWordClick: (String) -> Unit,
     onQuickReview: (String) -> Unit,
+    onStartFreeBrowse: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val words = library.notebookWords(filter)
@@ -117,6 +119,17 @@ fun ReviewNotebookSection(
                         ),
                     ),
                 )
+
+                if (library.words.isNotEmpty()) {
+                    ClayButton(
+                        text = stringResource(Res.string.review_free_browse_button),
+                        onClick = onStartFreeBrowse,
+                        modifier = Modifier.fillMaxWidth(),
+                        variant = ClayButtonVariant.Primary,
+                        cornerRadius = AppCorners.Medium,
+                        contentPadding = PaddingValues(vertical = Spacing.Standard),
+                    )
+                }
             }
         }
 

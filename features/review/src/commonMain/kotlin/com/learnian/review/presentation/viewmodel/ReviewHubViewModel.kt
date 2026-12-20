@@ -58,6 +58,8 @@ class ReviewHubViewModel(
             is ReviewHubIntent.StartReview -> sendEffect(
                 ReviewHubEffect.StartQuickReview(intent.wordId),
             )
+
+            ReviewHubIntent.StartFreeBrowse -> sendEffect(ReviewHubEffect.OpenFreeBrowse)
         }
     }
 

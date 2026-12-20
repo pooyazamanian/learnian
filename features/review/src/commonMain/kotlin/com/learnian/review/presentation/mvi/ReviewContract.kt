@@ -19,11 +19,26 @@ sealed interface ReviewIntent : UiIntent {
      */
     data object StartSession : ReviewIntent
 
+    /**
+     * Starts FSRS-safe free review/self-test over previously studied words,
+     * optionally starting at [startWordId]. Never mutates FSRS schedules.
+     */
+    data class StartFreeBrowse(val startWordId: String? = null) : ReviewIntent
+
     /** Loads the word identified by [wordId] (navigation argument). */
     data class LoadWord(val wordId: String) : ReviewIntent
 
     /** Re-fetches the currently displayed word while keeping it on screen. */
     data object RefreshWord : ReviewIntent
+
+    /** Flips the flashcard from question front to full answer back. */
+    data object RevealAnswer : ReviewIntent
+
+    /** Toggles between read-only browsing and hidden-answer self-test in free browse mode. */
+    data class SetBrowseSelfTest(val enabled: Boolean) : ReviewIntent
+
+    /** Advances to the next word in FSRS-safe free browse mode. */
+    data object NextBrowseWord : ReviewIntent
 
     /** Submits a 4-tier FSRS grade. */
     data class RateWord(val rating: FsrsRating) : ReviewIntent
@@ -52,9 +67,21 @@ data class ReviewState(
     override val errorMessage: String? = null,
     override val supportsCache: Boolean = true,
     val currentWordId: String = "",
-    /** Today's server queue; empty outside a session. */
+    /** Current page of today's server queue; empty outside a session. */
     val sessionCards: List<ReviewQueueCard> = emptyList(),
     val sessionIndex: Int = 0,
+    /** Cards already completed on earlier pages of this session (for >100 card queues). */
+    val sessionCompletedOffset: Int = 0,
+    /** Additional cards still waiting on the server after the current page. */
+    val sessionRemainingOnServer: Int = 0,
+    /** Whether the answer side of the flashcard is visible. */
+    val isAnswerRevealed: Boolean = false,
+    /** FSRS-safe free review mode over learned words (never submits grades). */
+    val isFreeBrowse: Boolean = false,
+    /** Inside free browse: true hides the answer until "Show answer" is tapped. */
+    val isBrowseSelfTest: Boolean = false,
+    val browseWordIds: List<String> = emptyList(),
+    val browseIndex: Int = 0,
     val isRating: Boolean = false,
     val isBookmarkUpdating: Boolean = false,
     val isAudioPlaying: Boolean = false,
@@ -64,6 +91,14 @@ data class ReviewState(
 
     /** The queue card currently on screen, or `null` outside a session. */
     val sessionCard: ReviewQueueCard? get() = sessionCards.getOrNull(sessionIndex)
+
+    val hasMoreSessionCards: Boolean get() = sessionRemainingOnServer > 0
+
+    val sessionCurrentPosition: Int get() = sessionCompletedOffset + sessionIndex + 1
+
+    val sessionTotalCount: Int get() = sessionCompletedOffset + sessionCards.size + sessionRemainingOnServer
+
+    val hasNextBrowseWord: Boolean get() = browseIndex + 1 < browseWordIds.size
 }
 
 /**
