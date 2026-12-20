@@ -16,12 +16,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.learnian.core.system.app.rememberAppVersionInfo
+import com.learnian.core.system.reminder.CalendarSyncOutcome
+import com.learnian.core.system.reminder.StudyReminderStatus
+import com.learnian.core.system.reminder.rememberStudyReminderController
 import com.learnian.core.ui.component.icon.BaseIcon
 import com.learnian.core.ui.component.shimmer.ShimmerBox
 import com.learnian.core.ui.component.shimmer.ShimmerCard
@@ -36,7 +42,14 @@ import com.learnian.core.view.resources.app_update_up_to_date
 import com.learnian.core.view.resources.ic_palette
 import com.learnian.core.view.resources.ic_tune
 import com.learnian.core.view.resources.profile_app_version_format
+import com.learnian.core.view.resources.profile_calendar_event_desc
+import com.learnian.core.view.resources.profile_calendar_event_title
+import com.learnian.core.view.resources.profile_calendar_no_calendar
+import com.learnian.core.view.resources.profile_calendar_permission_denied
+import com.learnian.core.view.resources.profile_calendar_sync_error
+import com.learnian.core.view.resources.profile_calendar_synced_toast
 import com.learnian.core.view.resources.profile_learning_settings_title
+import com.learnian.core.view.resources.profile_reminder_saved_toast
 import com.learnian.core.view.resources.profile_support_info
 import com.learnian.core.view.resources.settings_appearance
 import com.learnian.profile.presentation.component.ProfileAppearanceCard
@@ -47,6 +60,8 @@ import com.learnian.profile.presentation.component.ProfileLearningSettingsCard
 import com.learnian.profile.presentation.component.ProfileProBannerCard
 import com.learnian.profile.presentation.component.ProfilePromoDialog
 import com.learnian.profile.presentation.component.ProfileQuickActionsCard
+import com.learnian.profile.presentation.component.ReminderTimeBottomSheet
+import com.learnian.profile.presentation.component.parseReminderTime
 import com.learnian.profile.presentation.mvi.SettingsEffect
 import com.learnian.profile.presentation.mvi.SettingsIntent
 import com.learnian.profile.presentation.viewmodel.SettingsViewModel
@@ -65,6 +80,7 @@ fun ProfileScreen(
     contentPadding: PaddingValues = PaddingValues(16.dp),
     onLoggedOut: () -> Unit = {},
     onCheckUpdate: ((onUpToDate: () -> Unit) -> Unit)? = null,
+    onOpenWidgets: (() -> Unit)? = null,
     viewModel: SettingsViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -78,6 +94,61 @@ fun ProfileScreen(
         appVersionInfo.versionName,
         appVersionInfo.versionCode.toString(),
     )
+    val calendarEventTitle = stringResource(Res.string.profile_calendar_event_title)
+    val calendarEventDesc = stringResource(Res.string.profile_calendar_event_desc)
+    val calendarSyncedMsg = stringResource(Res.string.profile_calendar_synced_toast)
+    val calendarNoCalMsg = stringResource(Res.string.profile_calendar_no_calendar)
+    val calendarDeniedMsg = stringResource(Res.string.profile_calendar_permission_denied)
+    val calendarErrorMsg = stringResource(Res.string.profile_calendar_sync_error)
+    val reminderSavedMsg = stringResource(Res.string.profile_reminder_saved_toast)
+
+    var reminderStatus by remember { mutableStateOf(StudyReminderStatus()) }
+    var pendingPostGrantSync by remember { mutableStateOf(false) }
+
+    val reminderController = rememberStudyReminderController { granted ->
+        if (granted) {
+            pendingPostGrantSync = true
+        } else {
+            scope.launch { toastHostState.showInfo(calendarDeniedMsg) }
+        }
+    }
+
+    val syncRemindersNow: (Int, Int) -> Unit = { hour, minute ->
+        reminderController.scheduleDailyNotification(
+            hour = hour,
+            minute = minute,
+            title = calendarEventTitle,
+            body = calendarEventDesc,
+        )
+        val outcome = reminderController.syncWeeklyCalendarReminders(
+            hour = hour,
+            minute = minute,
+            title = calendarEventTitle,
+            description = calendarEventDesc,
+        )
+        reminderStatus = reminderController.currentStatus()
+        val message = when (outcome) {
+            CalendarSyncOutcome.SYNCED -> calendarSyncedMsg
+            CalendarSyncOutcome.NO_PERMISSION -> reminderSavedMsg
+            CalendarSyncOutcome.NO_CALENDAR_FOUND -> calendarNoCalMsg
+            CalendarSyncOutcome.UNAVAILABLE -> reminderSavedMsg
+            CalendarSyncOutcome.ERROR -> calendarErrorMsg
+        }
+        scope.launch { toastHostState.showInfo(message) }
+    }
+
+    LaunchedEffect(reminderController) {
+        reminderStatus = reminderController.currentStatus()
+    }
+
+    LaunchedEffect(pendingPostGrantSync) {
+        if (pendingPostGrantSync) {
+            pendingPostGrantSync = false
+            reminderStatus = reminderController.currentStatus()
+            val (hour, minute) = parseReminderTime(state.userSettings.dailyReminderTime)
+            syncRemindersNow(hour, minute)
+        }
+    }
 
     LaunchedEffect(viewModel.effect) {
         viewModel.effect.collect { effect ->
@@ -105,6 +176,17 @@ fun ProfileScreen(
             onDismiss = { viewModel.dispatch(SettingsIntent.DismissPromoDialog) },
             onRedeemDiscount = { code -> viewModel.dispatch(SettingsIntent.RedeemDiscount(code)) },
             onApplyReferral = { code -> viewModel.dispatch(SettingsIntent.ApplyReferral(code)) },
+        )
+    }
+
+    if (state.showReminderSheet) {
+        ReminderTimeBottomSheet(
+            initialTime = state.userSettings.dailyReminderTime,
+            onDismiss = { viewModel.dispatch(SettingsIntent.DismissReminderSheet) },
+            onConfirm = { hour, minute ->
+                viewModel.dispatch(SettingsIntent.ConfirmReminderTime(hour = hour, minute = minute))
+                syncRemindersNow(hour, minute)
+            },
         )
     }
 
@@ -171,9 +253,16 @@ fun ProfileScreen(
                 autoFsrsEnabled = settings.autoFsrsEnabled,
                 audioAccent = settings.audioAccent,
                 dailyReminderTime = settings.dailyReminderTime,
+                isCalendarConnected = reminderStatus.isCalendarConnected,
+                scheduledCalendarDays = reminderStatus.scheduledDaysCount,
                 onAutoFsrsChange = { viewModel.dispatch(SettingsIntent.SetAutoFsrsEnabled(it)) },
                 onAudioAccentChange = { viewModel.dispatch(SettingsIntent.SetAudioAccent(it)) },
-                onDailyReminderClick = { viewModel.dispatch(SettingsIntent.CycleDailyReminderTime) },
+                onDailyReminderClick = { viewModel.dispatch(SettingsIntent.OpenReminderSheet) },
+                onConnectCalendarClick = { reminderController.requestCalendarConnection() },
+                onSyncCalendarClick = {
+                    val (hour, minute) = parseReminderTime(settings.dailyReminderTime)
+                    syncRemindersNow(hour, minute)
+                },
                 modifier = Modifier.fillMaxWidth(),
             )
 
@@ -208,7 +297,7 @@ fun ProfileScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
 
-            // 7. Live Sync, Support & App Version Card
+            // 7. Live Sync, Widgets, Support & App Version Card
             ProfileQuickActionsCard(
                 isSyncing = state.isSyncing,
                 isSynced = state.isSynced,
@@ -222,6 +311,7 @@ fun ProfileScreen(
                         scope.launch { toastHostState.showInfo(versionMessage) }
                     }
                 },
+                onWidgetsClick = onOpenWidgets,
                 appVersionInfo = appVersionInfo,
                 modifier = Modifier.fillMaxWidth(),
             )

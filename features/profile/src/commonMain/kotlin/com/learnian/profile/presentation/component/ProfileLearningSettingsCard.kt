@@ -1,7 +1,10 @@
 package com.learnian.profile.presentation.component
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,11 +12,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
@@ -34,16 +39,24 @@ import com.learnian.core.ui.theme.ClayTheme
 import com.learnian.core.view.resources.Res
 import com.learnian.core.view.resources.ic_brain_ai
 import com.learnian.core.view.resources.ic_clock
+import com.learnian.core.view.resources.ic_link
 import com.learnian.core.view.resources.ic_notifications
+import com.learnian.core.view.resources.ic_update_check
 import com.learnian.core.view.resources.ic_volume_up
 import com.learnian.core.view.resources.profile_accent_uk
 import com.learnian.core.view.resources.profile_accent_us
 import com.learnian.core.view.resources.profile_audio_accent_label
 import com.learnian.core.view.resources.profile_audio_title
+import com.learnian.core.view.resources.profile_calendar_connect_btn
+import com.learnian.core.view.resources.profile_calendar_connected_title
+import com.learnian.core.view.resources.profile_calendar_disconnected_desc
+import com.learnian.core.view.resources.profile_calendar_disconnected_title
+import com.learnian.core.view.resources.profile_calendar_ready_desc
+import com.learnian.core.view.resources.profile_calendar_resync_btn
+import com.learnian.core.view.resources.profile_calendar_synced_desc_format
 import com.learnian.core.view.resources.profile_fsrs_desc
 import com.learnian.core.view.resources.profile_fsrs_title
 import com.learnian.core.view.resources.profile_reminder_desc
-import com.learnian.core.view.resources.profile_reminder_time_night_format
 import com.learnian.core.view.resources.profile_reminder_title
 import org.jetbrains.compose.resources.stringResource
 
@@ -61,9 +74,13 @@ fun ProfileLearningSettingsCard(
     autoFsrsEnabled: Boolean,
     audioAccent: AudioAccent,
     dailyReminderTime: String,
+    isCalendarConnected: Boolean,
+    scheduledCalendarDays: Int,
     onAutoFsrsChange: (Boolean) -> Unit,
     onAudioAccentChange: (AudioAccent) -> Unit,
     onDailyReminderClick: () -> Unit,
+    onConnectCalendarClick: () -> Unit,
+    onSyncCalendarClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -180,60 +197,166 @@ fun ProfileLearningSettingsCard(
 
             HorizontalDivider(color = dividerColor, thickness = 1.dp)
 
-            // ---------------- 4. Daily Review Reminder ----------------
-            Row(
+            // ---------------- 4. Daily Review Reminder + 7-Day Calendar Sync ----------------
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Row(
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    BaseIcon(
-                        resource = Res.drawable.ic_notifications,
-                        contentDescription = null,
-                        tint = ClayTheme.colors.primary,
-                        modifier = Modifier.size(22.dp),
-                    )
-                    Column {
-                        Text(
-                            text = stringResource(Res.string.profile_reminder_title),
-                            style = AppTypography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = ClayTheme.colors.textPrimary,
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        BaseIcon(
+                            resource = Res.drawable.ic_notifications,
+                            contentDescription = null,
+                            tint = ClayTheme.colors.primary,
+                            modifier = Modifier.size(22.dp),
                         )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = stringResource(Res.string.profile_reminder_desc),
-                            style = AppTypography.bodySmall,
-                            color = ClayTheme.colors.textSecondary,
+                        Column {
+                            Text(
+                                text = stringResource(Res.string.profile_reminder_title),
+                                style = AppTypography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                color = ClayTheme.colors.textPrimary,
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = stringResource(Res.string.profile_reminder_desc),
+                                style = AppTypography.bodySmall,
+                                color = ClayTheme.colors.textSecondary,
+                            )
+                        }
+                    }
+
+                    val reminderFormatted = if (isRtl) {
+                        formatLocalizedDigits(dailyReminderTime)
+                    } else {
+                        dailyReminderTime
+                    }
+
+                    ClayStatusChip(
+                        text = reminderFormatted,
+                        icon = {
+                            BaseIcon(
+                                resource = Res.drawable.ic_clock,
+                                contentDescription = null,
+                                tint = ClayTheme.colors.primary,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        },
+                        iconPosition = ChipIconPosition.Start,
+                        style = ClayChipStyle.Resting,
+                        textColor = ClayTheme.colors.primary,
+                        backgroundColor = ClayTheme.colors.primaryContainer,
+                        onClick = onDailyReminderClick,
+                    )
+                }
+
+                // Phone Calendar connection & rolling 7-day schedule status
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(AppCorners.Large))
+                        .background(
+                            if (isCalendarConnected) {
+                                ClayTheme.colors.secondaryContainer.copy(alpha = 0.55f)
+                            } else {
+                                ClayTheme.colors.surfaceSunken.copy(alpha = 0.75f)
+                            },
+                        )
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        BaseIcon(
+                            resource = if (isCalendarConnected) {
+                                Res.drawable.ic_update_check
+                            } else {
+                                Res.drawable.ic_link
+                            },
+                            contentDescription = null,
+                            tint = if (isCalendarConnected) {
+                                ClayTheme.colors.secondary
+                            } else {
+                                ClayTheme.colors.primary
+                            },
+                            modifier = Modifier.size(20.dp),
+                        )
+
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Text(
+                                text = stringResource(
+                                    if (isCalendarConnected) {
+                                        Res.string.profile_calendar_connected_title
+                                    } else {
+                                        Res.string.profile_calendar_disconnected_title
+                                    },
+                                ),
+                                style = AppTypography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                color = ClayTheme.colors.textPrimary,
+                            )
+                            Text(
+                                text = when {
+                                    !isCalendarConnected -> stringResource(
+                                        Res.string.profile_calendar_disconnected_desc,
+                                    )
+                                    scheduledCalendarDays > 0 -> stringResource(
+                                        Res.string.profile_calendar_synced_desc_format,
+                                        if (isRtl) {
+                                            formatLocalizedDigits(scheduledCalendarDays.toString())
+                                        } else {
+                                            scheduledCalendarDays.toString()
+                                        },
+                                    )
+                                    else -> stringResource(Res.string.profile_calendar_ready_desc)
+                                },
+                                style = AppTypography.bodySmall.copy(
+                                    fontSize = 11.5.sp,
+                                    lineHeight = 16.sp,
+                                ),
+                                color = ClayTheme.colors.textSecondary,
+                            )
+                        }
+
+                        ClayStatusChip(
+                            text = stringResource(
+                                if (isCalendarConnected) {
+                                    Res.string.profile_calendar_resync_btn
+                                } else {
+                                    Res.string.profile_calendar_connect_btn
+                                },
+                            ),
+                            style = ClayChipStyle.Resting,
+                            textColor = if (isCalendarConnected) {
+                                ClayTheme.colors.secondary
+                            } else {
+                                ClayTheme.colors.onPrimary
+                            },
+                            backgroundColor = if (isCalendarConnected) {
+                                ClayTheme.colors.surface
+                            } else {
+                                ClayTheme.colors.primary
+                            },
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp),
+                            onClick = if (isCalendarConnected) {
+                                onSyncCalendarClick
+                            } else {
+                                onConnectCalendarClick
+                            },
                         )
                     }
                 }
-
-                val reminderFormatted = if (isRtl) {
-                    formatLocalizedDigits(dailyReminderTime)
-                } else {
-                    if (dailyReminderTime == "21:30") "9:30" else dailyReminderTime
-                }
-
-                ClayStatusChip(
-                    text = stringResource(Res.string.profile_reminder_time_night_format, reminderFormatted),
-                    icon = {
-                        BaseIcon(
-                            resource = Res.drawable.ic_clock,
-                            contentDescription = null,
-                            tint = ClayTheme.colors.primary,
-                            modifier = Modifier.size(16.dp),
-                        )
-                    },
-                    iconPosition = ChipIconPosition.Start,
-                    style = ClayChipStyle.Resting,
-                    textColor = ClayTheme.colors.primary,
-                    backgroundColor = ClayTheme.colors.primaryContainer,
-                    onClick = onDailyReminderClick,
-                )
             }
         }
     }

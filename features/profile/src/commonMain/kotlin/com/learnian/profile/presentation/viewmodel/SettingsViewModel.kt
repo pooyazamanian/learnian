@@ -15,6 +15,7 @@ import com.learnian.profile.domain.model.ProfilePatch
 import com.learnian.profile.domain.repository.ProfileRepository
 import com.learnian.profile.domain.usecase.SubmitPromoCodeUseCase
 import com.learnian.profile.domain.usecase.UpdateProfileUseCase
+import com.learnian.profile.domain.usecase.UpdateStudyReminderUseCase
 import com.learnian.profile.presentation.mvi.SettingsEffect
 import com.learnian.profile.presentation.mvi.SettingsIntent
 import com.learnian.profile.presentation.mvi.SettingsState
@@ -29,6 +30,7 @@ class SettingsViewModel(
     private val profileRepository: ProfileRepository,
     private val updateProfileUseCase: UpdateProfileUseCase,
     private val submitPromoCodeUseCase: SubmitPromoCodeUseCase,
+    private val updateStudyReminderUseCase: UpdateStudyReminderUseCase,
 ) : BaseViewModel<SettingsState, SettingsIntent, SettingsEffect>(
     initialState = SettingsState(),
 ) {
@@ -71,7 +73,10 @@ class SettingsViewModel(
             is SettingsIntent.RedeemDiscount -> submitPromo(isDiscount = true, code = intent.code)
             is SettingsIntent.ApplyReferral -> submitPromo(isDiscount = false, code = intent.code)
 
-            SettingsIntent.CycleDailyReminderTime -> cycleReminderTime()
+            SettingsIntent.OpenReminderSheet -> updateState { copy(showReminderSheet = true) }
+            SettingsIntent.DismissReminderSheet -> updateState { copy(showReminderSheet = false) }
+            is SettingsIntent.ConfirmReminderTime -> confirmReminderTime(intent.hour, intent.minute)
+            SettingsIntent.CycleDailyReminderTime -> updateState { copy(showReminderSheet = true) }
 
             is SettingsIntent.SetThemeMode -> launchWithHandler {
                 userSettingsRepository.setThemeMode(intent.themeMode)
@@ -232,16 +237,16 @@ class SettingsViewModel(
         }
     }
 
-    private fun cycleReminderTime() {
-        val current = currentState.userSettings.dailyReminderTime
-        val index = REMINDER_SLOTS.indexOf(current)
-        val next = REMINDER_SLOTS[(index + 1) % REMINDER_SLOTS.size]
+    private fun confirmReminderTime(hour: Int, minute: Int) {
+        updateState { copy(showReminderSheet = false) }
         launchWithHandler {
-            userSettingsRepository.setDailyReminderTime(next)
+            updateStudyReminderUseCase(
+                UpdateStudyReminderUseCase.Params(
+                    hour = hour,
+                    minute = minute,
+                    enabled = true,
+                ),
+            )
         }
-    }
-
-    private companion object {
-        val REMINDER_SLOTS = listOf("09:00", "14:00", "18:00", "20:00", "21:30", "22:30")
     }
 }

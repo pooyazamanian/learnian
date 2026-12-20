@@ -35,6 +35,7 @@ import com.learnian.core.view.resources.ic_chevron_left
 import com.learnian.core.view.resources.ic_chevron_right
 import com.learnian.core.view.resources.ic_cloud_sync
 import com.learnian.core.view.resources.ic_headset_support
+import com.learnian.core.view.resources.ic_layers
 import com.learnian.core.view.resources.ic_update_check
 import com.learnian.core.view.resources.profile_check_update_title
 import com.learnian.core.view.resources.profile_cloud_sync_title
@@ -43,6 +44,7 @@ import com.learnian.core.view.resources.profile_sync_done
 import com.learnian.core.view.resources.profile_sync_in_progress
 import com.learnian.core.view.resources.profile_sync_tap
 import com.learnian.core.view.resources.profile_version_short_format
+import com.learnian.core.view.resources.profile_widgets_title
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -58,6 +60,7 @@ fun ProfileQuickActionsCard(
     onCloudSyncClick: () -> Unit,
     onSupportClick: () -> Unit,
     onCheckUpdateClick: () -> Unit,
+    onWidgetsClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     appVersionInfo: AppVersionInfo = rememberAppVersionInfo(),
 ) {
@@ -81,6 +84,23 @@ fun ProfileQuickActionsCard(
                 .fillMaxWidth()
                 .padding(vertical = 4.dp),
         ) {
+            if (onWidgetsClick != null) {
+                ProfileQuickActionItem(
+                    title = stringResource(Res.string.profile_widgets_title),
+                    status = null,
+                    iconResource = Res.drawable.ic_layers,
+                    iconTint = ClayTheme.colors.primary,
+                    badgeBackground = ClayTheme.colors.primaryContainer,
+                    onClick = onWidgetsClick,
+                )
+
+                HorizontalDivider(
+                    color = dividerColor,
+                    thickness = 1.dp,
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
+            }
+
             ProfileQuickActionItem(
                 title = stringResource(Res.string.profile_cloud_sync_title),
                 status = syncStatus,

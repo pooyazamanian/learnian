@@ -28,6 +28,7 @@ data class SettingsState(
     val isSynced: Boolean = false,
     val showEditProfileDialog: Boolean = false,
     val showPromoDialog: Boolean = false,
+    val showReminderSheet: Boolean = false,
 ) : LoadableUiState<UserSettings> {
     val userSettings: UserSettings
         get() = safeData ?: UserSettings()
@@ -44,6 +45,9 @@ sealed interface SettingsIntent : UiIntent {
     data object DismissPromoDialog : SettingsIntent
     data class RedeemDiscount(val code: String) : SettingsIntent
     data class ApplyReferral(val code: String) : SettingsIntent
+    data object OpenReminderSheet : SettingsIntent
+    data object DismissReminderSheet : SettingsIntent
+    data class ConfirmReminderTime(val hour: Int, val minute: Int) : SettingsIntent
     data object CycleDailyReminderTime : SettingsIntent
     data class SetThemeMode(val themeMode: ThemeMode) : SettingsIntent
     data class SetLanguage(val language: AppLanguage) : SettingsIntent

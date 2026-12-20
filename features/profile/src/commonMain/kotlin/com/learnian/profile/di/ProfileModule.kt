@@ -5,6 +5,7 @@ import com.learnian.profile.data.repository.ProfileRepositoryImpl
 import com.learnian.profile.domain.repository.ProfileRepository
 import com.learnian.profile.domain.usecase.SubmitPromoCodeUseCase
 import com.learnian.profile.domain.usecase.UpdateProfileUseCase
+import com.learnian.profile.domain.usecase.UpdateStudyReminderUseCase
 import com.learnian.profile.presentation.viewmodel.SettingsViewModel
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
@@ -18,6 +19,7 @@ val profileModule = module {
 
     factoryOf(::UpdateProfileUseCase)
     factoryOf(::SubmitPromoCodeUseCase)
+    factoryOf(::UpdateStudyReminderUseCase)
 
     viewModelOf(::SettingsViewModel)
 }
