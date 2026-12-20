@@ -59,6 +59,9 @@ sealed class AppRoute {
 
     /** Learning package detail (enrollment) and its study settings. */
     data class PackageDetails(val packageId: String) : AppRoute()
+
+    /** Multiplatform home-screen widgets gallery and pinning screen. */
+    data object Widgets : AppRoute()
 }
 
 /** Typed route predicates used for matching, analytics and back decisions. */
@@ -84,3 +87,6 @@ val AppRoute.isQuiz: Boolean get() = this is AppRoute.Quiz
 
 /** `true` while a learning package detail is open. */
 val AppRoute.isPackageDetails: Boolean get() = this is AppRoute.PackageDetails
+
+/** `true` while the home-screen widget gallery is open. */
+val AppRoute.isWidgets: Boolean get() = this is AppRoute.Widgets

@@ -2,7 +2,10 @@ package com.learnian.core.ui.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 
 /**
  * Typed, comprehensive navigation API for the whole application.
@@ -17,6 +20,15 @@ class AppNavigator(private val controller: NavController<AppRoute>) {
 
     /** Destination currently on top of the stack. */
     val currentRoute: AppRoute get() = controller.currentRoute
+
+    /** Active tab inside [AppRoute.MainApp], preserved while inner routes are pushed and popped. */
+    var activeMainTab: AppRoute.MainApp by mutableStateOf(AppRoute.MainApp.Home)
+        private set
+
+    /** Records the currently visible main tab without mutating the root navigation stack. */
+    fun selectMainTab(tab: AppRoute.MainApp) {
+        activeMainTab = tab
+    }
 
     /** `true` when the platform back gesture/shortcut can pop a screen. */
     val canGoBack: Boolean get() = controller.canPop
@@ -53,10 +65,16 @@ class AppNavigator(private val controller: NavController<AppRoute>) {
     fun toAuth() = replaceWith(AppRoute.Auth.PhoneInput)
 
     /** Enters the tab shell after a successful login. */
-    fun toMainApp(tab: AppRoute.MainApp = AppRoute.MainApp.Home) = replaceWith(tab)
+    fun toMainApp(tab: AppRoute.MainApp = AppRoute.MainApp.Home) {
+        activeMainTab = tab
+        replaceWith(tab)
+    }
 
     /** Hard reset to the home tab (logout, deep-link recovery). */
-    fun toHome() = resetTo(AppRoute.MainApp.Home)
+    fun toHome() {
+        activeMainTab = AppRoute.MainApp.Home
+        resetTo(AppRoute.MainApp.Home)
+    }
 
     /**
      * Hard reset back to the auth funnel, clearing the whole stack.
@@ -82,6 +100,9 @@ class AppNavigator(private val controller: NavController<AppRoute>) {
 
     /** Opens the detail/enrollment screen of a learning package. */
     fun toPackageDetails(packageId: String) = navigateTo(AppRoute.PackageDetails(packageId))
+
+    /** Opens the multiplatform home-screen widgets gallery. */
+    fun toWidgets() = navigateTo(AppRoute.Widgets)
 }
 
 /** Creates and remembers the application [AppNavigator] bound to the composition. */
