@@ -24,18 +24,20 @@ import com.learnian.core.ui.theme.AppTypography
 import com.learnian.core.ui.theme.ClayTheme
 import com.learnian.core.ui.theme.Spacing
 import com.learnian.core.view.resources.Res
-import com.learnian.core.view.resources.ic_clock
-import com.learnian.core.view.resources.stats_weekly_average_format
+import com.learnian.core.view.resources.ic_bookmark
 import com.learnian.core.view.resources.stats_weekly_no_activity
+import com.learnian.core.view.resources.stats_weekly_summary_format
+import com.learnian.core.view.resources.stats_weekly_summary_with_quiz_format
 import com.learnian.core.view.resources.stats_weekly_title
-import com.learnian.core.view.resources.stats_weekly_total_format
+import com.learnian.core.view.resources.stats_weekly_words_format
 import com.learnian.stats.domain.model.WeeklyActivitySummary
 import com.learnian.stats.presentation.mapper.label
 import org.jetbrains.compose.resources.stringResource
-import kotlin.math.roundToInt
 
 /**
- * Weekly review activity: total time chip plus one bar per day of the last seven days.
+ * Weekly study activity based on real words studied, reviews, daily quizzes, and active days
+ * (no time/minute estimates). Zero-activity days render empty grooves so active vs missed
+ * days stand out immediately.
  */
 @Composable
 fun StatsWeeklyActivityCard(
@@ -65,15 +67,23 @@ fun StatsWeeklyActivityCard(
                         color = ClayTheme.colors.textPrimary,
                     )
 
-                    val averageLabel = activity.averageMinutes?.let { avg ->
-                        stringResource(
-                            Res.string.stats_weekly_average_format,
-                            formatAverage(avg),
+                    val summaryLabel = when {
+                        activity.activeDays <= 0 -> stringResource(Res.string.stats_weekly_no_activity)
+                        activity.totalQuizzes > 0 -> stringResource(
+                            Res.string.stats_weekly_summary_with_quiz_format,
+                            activity.activeDays,
+                            activity.totalReviews,
+                            activity.totalQuizzes,
                         )
-                    } ?: stringResource(Res.string.stats_weekly_no_activity)
+                        else -> stringResource(
+                            Res.string.stats_weekly_summary_format,
+                            activity.activeDays,
+                            activity.totalReviews,
+                        )
+                    }
 
                     Text(
-                        text = averageLabel,
+                        text = summaryLabel,
                         style = AppTypography.bodySmall,
                         color = ClayTheme.colors.textSecondary,
                     )
@@ -81,13 +91,12 @@ fun StatsWeeklyActivityCard(
 
                 ClayStatusChip(
                     text = stringResource(
-                        Res.string.stats_weekly_total_format,
-                        activity.totalHours,
-                        activity.remainingMinutes,
+                        Res.string.stats_weekly_words_format,
+                        activity.displayWordsCount,
                     ),
                     icon = {
                         BaseIcon(
-                            resource = Res.drawable.ic_clock,
+                            resource = Res.drawable.ic_bookmark,
                             contentDescription = null,
                             modifier = Modifier.size(13.dp),
                             tint = ClayTheme.colors.primary,
@@ -109,18 +118,16 @@ fun StatsWeeklyActivityCard(
                     bars = activity.days.map { day ->
                         ClayBarChartBar(
                             label = day.label(),
-                            value = day.minutes.toFloat(),
+                            value = day.totalActivityUnits.toFloat(),
                             isHighlighted = day.isToday,
+                            valueLabel = if (day.isActive) day.totalActivityUnits.toString() else INACTIVE_DAY_MARK,
                         )
                     },
-                    trackHeight = 132.dp,
+                    trackHeight = 124.dp,
                 )
             }
         }
     }
 }
 
-private fun formatAverage(value: Double): String {
-    val rounded = (value * 10.0).roundToInt() / 10.0
-    return if (rounded % 1.0 == 0.0) rounded.toInt().toString() else rounded.toString()
-}
+private const val INACTIVE_DAY_MARK = "—"

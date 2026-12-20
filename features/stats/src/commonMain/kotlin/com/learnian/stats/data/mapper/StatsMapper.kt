@@ -5,6 +5,7 @@ import com.learnian.stats.data.dto.DayActivityDto
 import com.learnian.stats.data.dto.MasterySegmentDto
 import com.learnian.stats.data.dto.MasterySummaryDto
 import com.learnian.stats.data.dto.MemorySummaryDto
+import com.learnian.stats.data.dto.QuizSummaryDto
 import com.learnian.stats.data.dto.StabilitySummaryDto
 import com.learnian.stats.data.dto.StatsDashboardDto
 import com.learnian.stats.data.dto.StreakSummaryDto
@@ -16,6 +17,7 @@ import com.learnian.stats.domain.model.MasterySegment
 import com.learnian.stats.domain.model.MasterySummary
 import com.learnian.stats.domain.model.MasteryTier
 import com.learnian.stats.domain.model.MemorySummary
+import com.learnian.stats.domain.model.QuizSummary
 import com.learnian.stats.domain.model.StabilitySummary
 import com.learnian.stats.domain.model.StatsDashboard
 import com.learnian.stats.domain.model.StreakSummary
@@ -34,6 +36,7 @@ fun StatsDashboardDto.toDomain(): StatsDashboard = StatsDashboard(
     accuracy = accuracy.toDomain(),
     streak = streak.toDomain(),
     weeklyActivity = weeklyActivity.toDomain(),
+    quizzes = quizzes.toDomain(),
     mastery = mastery.toDomain(),
     stability = stability.toDomain(),
 )
@@ -66,23 +69,35 @@ private fun WeeklyActivityDto.toDomain(): WeeklyActivitySummary {
     val mappedDays = days.mapIndexedNotNull { index, item ->
         item.toDomain(isToday = index == lastIndex)
     }
+    val safeActiveDays = activeDays.coerceAtLeast(mappedDays.count { it.isActive })
     return WeeklyActivitySummary(
         totalReviews = totalReviews.coerceAtLeast(0),
-        totalMinutes = totalMinutes.coerceAtLeast(0),
-        averageMinutes = averageMinutes?.coerceAtLeast(0.0),
+        totalWords = totalWords.coerceAtLeast(0),
+        totalQuizzes = totalQuizzes.coerceAtLeast(0),
+        activeDays = safeActiveDays.coerceIn(0, mappedDays.size.coerceAtLeast(7)),
         days = mappedDays,
     )
 }
 
 private fun DayActivityDto.toDomain(isToday: Boolean): DayActivity? {
     val weekday = parseWeekday(day) ?: return null
+    val safeReviews = reviews.coerceAtLeast(0)
+    val safeWords = wordsStudied.coerceAtLeast(0)
+    val safeQuizzes = quizzes.coerceAtLeast(0)
     return DayActivity(
         day = weekday,
-        reviews = reviews.coerceAtLeast(0),
-        minutes = minutes.coerceAtLeast(0),
+        reviews = safeReviews,
+        wordsStudied = safeWords,
+        quizzes = safeQuizzes,
+        isActive = isActive || safeReviews > 0 || safeQuizzes > 0,
         isToday = isToday,
     )
 }
+
+private fun QuizSummaryDto.toDomain() = QuizSummary(
+    totalCompleted = totalCompleted.coerceAtLeast(0),
+    completedThisWeek = completedThisWeek.coerceAtLeast(0),
+)
 
 private fun MasterySummaryDto.toDomain(): MasterySummary {
     val safeTotal = totalWords.coerceAtLeast(0)

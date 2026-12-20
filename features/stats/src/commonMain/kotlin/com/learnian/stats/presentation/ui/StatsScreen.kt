@@ -30,6 +30,7 @@ import com.learnian.core.ui.theme.Spacing
 import com.learnian.stats.presentation.component.StatsMasteryCard
 import com.learnian.stats.presentation.component.StatsMemoryCard
 import com.learnian.stats.presentation.component.StatsMetricsSection
+import com.learnian.stats.presentation.component.StatsQuizCard
 import com.learnian.stats.presentation.component.StatsStabilityCard
 import com.learnian.stats.presentation.component.StatsWeeklyActivityCard
 import com.learnian.stats.presentation.mvi.StatsEffect
@@ -89,6 +90,11 @@ fun StatsScreen(
                 vocabulary = dashboard.vocabulary,
                 accuracy = dashboard.accuracy,
                 streak = dashboard.streak,
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            StatsQuizCard(
+                quizzes = dashboard.quizzes,
                 modifier = Modifier.fillMaxWidth(),
             )
 

@@ -38,6 +38,7 @@ data class StatsDashboard(
     val accuracy: AccuracySummary,
     val streak: StreakSummary,
     val weeklyActivity: WeeklyActivitySummary,
+    val quizzes: QuizSummary = QuizSummary(),
     val mastery: MasterySummary,
     val stability: StabilitySummary,
 )
@@ -69,30 +70,37 @@ data class StreakSummary(
     val recordDays: Int,
 )
 
+/** Completed daily vocabulary quiz challenges. */
+data class QuizSummary(
+    val totalCompleted: Int = 0,
+    val completedThisWeek: Int = 0,
+)
+
 /** One day inside the last seven days of study activity. */
 data class DayActivity(
     val day: Weekday,
     val reviews: Int,
-    val minutes: Int,
+    val wordsStudied: Int = 0,
+    val quizzes: Int = 0,
+    val isActive: Boolean = reviews > 0 || quizzes > 0,
     val isToday: Boolean = false,
-)
+) {
+    /** Total study actions recorded on this day (distinct words studied + quiz rounds). */
+    val totalActivityUnits: Int
+        get() = (if (wordsStudied > 0) wordsStudied else reviews) + quizzes
+}
 
-/** Weekly review activity: totals for the header chip and one entry per day. */
+/** Weekly study activity measured by words seen, reviews, daily quizzes, and active days. */
 data class WeeklyActivitySummary(
     val totalReviews: Int,
-    val totalMinutes: Int,
-    val averageMinutes: Double?,
+    val totalWords: Int,
+    val totalQuizzes: Int,
+    val activeDays: Int,
     val days: List<DayActivity>,
 ) {
-    val totalHours: Int
-        get() = totalMinutes / MINUTES_PER_HOUR
-
-    val remainingMinutes: Int
-        get() = totalMinutes % MINUTES_PER_HOUR
-
-    private companion object {
-        const val MINUTES_PER_HOUR = 60
-    }
+    /** Headline word count: distinct words studied this week (falls back to review count). */
+    val displayWordsCount: Int
+        get() = if (totalWords > 0) totalWords else totalReviews
 }
 
 /** One colored slice of the vocabulary mastery donut. */

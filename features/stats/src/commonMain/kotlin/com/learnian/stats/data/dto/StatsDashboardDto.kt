@@ -16,6 +16,7 @@ data class StatsDashboardDto(
     @SerialName("accuracy") val accuracy: AccuracySummaryDto = AccuracySummaryDto(),
     @SerialName("streak") val streak: StreakSummaryDto = StreakSummaryDto(),
     @SerialName("weekly_activity") val weeklyActivity: WeeklyActivityDto = WeeklyActivityDto(),
+    @SerialName("quizzes") val quizzes: QuizSummaryDto = QuizSummaryDto(),
     @SerialName("mastery") val mastery: MasterySummaryDto = MasterySummaryDto(),
     @SerialName("stability") val stability: StabilitySummaryDto = StabilitySummaryDto(),
 )
@@ -50,6 +51,9 @@ data class StreakSummaryDto(
 @Serializable
 data class WeeklyActivityDto(
     @SerialName("total_reviews") val totalReviews: Int = 0,
+    @SerialName("total_words") val totalWords: Int = 0,
+    @SerialName("total_quizzes") val totalQuizzes: Int = 0,
+    @SerialName("active_days") val activeDays: Int = 0,
     @SerialName("total_minutes") val totalMinutes: Int = 0,
     @SerialName("average_minutes") val averageMinutes: Double? = null,
     @SerialName("days") val days: List<DayActivityDto> = emptyList(),
@@ -59,7 +63,16 @@ data class WeeklyActivityDto(
 data class DayActivityDto(
     @SerialName("day") val day: String = "",
     @SerialName("reviews") val reviews: Int = 0,
+    @SerialName("words_studied") val wordsStudied: Int = 0,
+    @SerialName("quizzes") val quizzes: Int = 0,
+    @SerialName("is_active") val isActive: Boolean = false,
     @SerialName("minutes") val minutes: Int = 0,
+)
+
+@Serializable
+data class QuizSummaryDto(
+    @SerialName("total_completed") val totalCompleted: Int = 0,
+    @SerialName("completed_this_week") val completedThisWeek: Int = 0,
 )
 
 @Serializable

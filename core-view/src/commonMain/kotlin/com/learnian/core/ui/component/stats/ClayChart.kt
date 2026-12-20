@@ -195,11 +195,14 @@ private fun Color.darken(fraction: Float): Color = lerp(this, Color.Black, fract
  * One pillar of a [ClayBarChart].
  *
  * [isHighlighted] marks the active pillar (usually "today") with the accent color.
+ * When [value] is `0f` the groove stays empty so inactive days stand out clearly from active ones.
+ * [valueLabel] optionally renders a compact counter above each groove.
  */
 data class ClayBarChartBar(
     val label: String,
     val value: Float,
     val isHighlighted: Boolean = false,
+    val valueLabel: String? = null,
 )
 
 /**
@@ -223,6 +226,7 @@ fun ClayBarChart(
     highlightLabelColor: Color = ClayTheme.colors.tertiary,
 ) {
     val peak = bars.maxOfOrNull { it.value }?.coerceAtLeast(1f) ?: 1f
+    val showValueLabels = bars.any { it.valueLabel != null }
 
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -230,9 +234,26 @@ fun ClayBarChart(
         verticalAlignment = Alignment.Bottom,
     ) {
         bars.forEach { bar ->
+            val isActive = bar.value > 0f
             val fillColor = if (bar.isHighlighted) highlightColor else barColor
 
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                if (showValueLabels) {
+                    Text(
+                        text = bar.valueLabel ?: "",
+                        style = labelStyle.copy(
+                            fontWeight = if (isActive) FontWeight.Bold else FontWeight.Normal,
+                        ),
+                        color = when {
+                            bar.isHighlighted && isActive -> highlightLabelColor
+                            isActive -> ClayTheme.colors.textPrimary
+                            else -> labelColor.copy(alpha = 0.55f)
+                        },
+                        maxLines = 1,
+                    )
+                    Spacer(modifier = Modifier.height(Spacing.Tiny))
+                }
+
                 Box(
                     modifier = Modifier
                         .width(barWidth)
@@ -242,19 +263,21 @@ fun ClayBarChart(
                             cornerRadius = AppCorners.Pill,
                         ),
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .fillMaxWidth()
-                            .fillMaxHeight((bar.value / peak).coerceIn(MIN_FILL_RATIO, 1f))
-                            .padding(horizontal = GROOVE_INSET, vertical = GROOVE_INSET)
-                            .clayPillRaised(
-                                backgroundColor = fillColor,
-                                cornerRadius = AppCorners.Pill,
-                                shadowColor = fillColor.copy(alpha = 0.45f),
-                                highlightColor = Color.White.copy(alpha = 0.55f),
-                            ),
-                    )
+                    if (isActive) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .fillMaxWidth()
+                                .fillMaxHeight((bar.value / peak).coerceIn(MIN_ACTIVE_FILL_RATIO, 1f))
+                                .padding(horizontal = GROOVE_INSET, vertical = GROOVE_INSET)
+                                .clayPillRaised(
+                                    backgroundColor = fillColor,
+                                    cornerRadius = AppCorners.Pill,
+                                    shadowColor = fillColor.copy(alpha = 0.45f),
+                                    highlightColor = Color.White.copy(alpha = 0.55f),
+                                ),
+                        )
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(Spacing.Small))
@@ -272,8 +295,8 @@ fun ClayBarChart(
     }
 }
 
-/** Keeps very small values visible instead of rendering an empty track. */
-private const val MIN_FILL_RATIO = 0.12f
+/** Keeps small non-zero values visible while leaving zero-activity days genuinely empty. */
+private const val MIN_ACTIVE_FILL_RATIO = 0.16f
 
 /** Gap between the floating fill and the groove wall, so its shadow stays visible. */
 private val GROOVE_INSET = 3.dp
