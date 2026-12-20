@@ -109,11 +109,13 @@
     <string name="otp_title">Verification Code</string>
 
     <!-- Home Dashboard & Cards -->
-    <string name="home_greeting_format">Hello %1$s! 👋</string>
+    <string name="home_greeting_format">Hi %1$s ✨</string>
     <string name="home_greeting_guest">there</string>
+    <string name="home_greeting_welcome">Let's learn today ✨</string>
+    <string name="home_greeting_subtitle">Small steps, strong memory</string>
     <string name="home_user_level_default">Level B1 • Intermediate</string>
-    <string name="home_streak_continuous">Continuous Streak</string>
-    <string name="home_owl_title">Learnyan Wise Owl</string>
+    <string name="home_streak_continuous">Daily streak</string>
+    <string name="home_owl_title">Wise Owl</string>
     <string name="home_owl_speech_format">Today you have %1$s golden words near forgetting! It only takes %2$s to consolidate them</string>
     <string name="home_owl_retention_label">Memory retention rate:</string>
     <string name="home_owl_retention_percent">94%</string>
@@ -372,6 +374,24 @@
     <string name="quiz_finish">Finish quiz</string>
     <string name="quiz_error_load">Couldn't load the quiz. Please try again.</string>
     <string name="quiz_empty">No words in your study plan yet. Activate a word pack first.</string>
+    <string name="lurn_unit">Lurn</string>
+    <string name="lurn_balance_label">Total balance</string>
+    <string name="lurn_amount_format">+%1$s Lurn</string>
+    <string name="lurn_balance_format">%1$s Lurn</string>
+    <string name="lurn_today_format">+%1$s today</string>
+    <string name="quiz_summary_title">Great job! Quiz completed</string>
+    <string name="quiz_summary_accuracy_label">Accuracy</string>
+    <string name="quiz_summary_score_format">%1$s of %2$s</string>
+    <string name="quiz_summary_time_label">Time</string>
+    <string name="quiz_summary_seconds_format">%1$s sec</string>
+    <string name="quiz_summary_base_points">Correct answers</string>
+    <string name="quiz_summary_accuracy_bonus">Accuracy bonus</string>
+    <string name="quiz_summary_speed_bonus">Smart speed bonus</string>
+    <string name="quiz_summary_total_earned">Lurn earned</string>
+    <string name="quiz_summary_total_balance">Total Lurn balance</string>
+    <string name="quiz_summary_daily_cap_note">Today's 3 rewarded quiz rounds are complete; this free practice is recorded.</string>
+    <string name="quiz_summary_back_home">Done</string>
+    <string name="review_session_done_with_lurn">Today's review is finished • +%1$s Lurn earned!</string>
     <string name="quiz_error_submit">Couldn't submit the answer. Please try again.</string>
     <string name="quiz_answer_recorded">Answer recorded</string>
     <string name="quiz_audio_icon_desc">Play pronunciation</string>

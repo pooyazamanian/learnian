@@ -135,11 +135,13 @@
     <string name="otp_title">کد تایید</string>
 
     <!-- Home Dashboard & Cards -->
-    <string name="home_greeting_format">سلام %1$s! 👋</string>
+    <string name="home_greeting_format">سلام %1$s ✨</string>
     <string name="home_greeting_guest">دوست عزیز</string>
+    <string name="home_greeting_welcome">بزن بریم یادگیری ✨</string>
+    <string name="home_greeting_subtitle">قدم‌های کوچیک، حافظه قوی</string>
     <string name="home_user_level_default">سطح B1 • Intermediate</string>
-    <string name="home_streak_continuous">استریک پیوسته</string>
-    <string name="home_owl_title">جغد دانا لرنیان</string>
+    <string name="home_streak_continuous">تداوم روزانه</string>
+    <string name="home_owl_title">جغد دانا</string>
     <string name="home_owl_speech_format">امروز %1$s لغت طلایی در آستانه فراموشی داری! فقط %2$s زمان می‌بره تا تثبیت بشن</string>
     <string name="home_owl_retention_label">نرخ ماندگاری در حافظه:</string>
     <string name="home_owl_retention_percent">۹۴٪</string>
@@ -401,6 +403,24 @@
     <string name="quiz_finish">پایان آزمون</string>
     <string name="quiz_error_load">بارگذاری آزمون ممکن نشد. دوباره تلاش کن.</string>
     <string name="quiz_empty">هنوز واژه‌ای در برنامه یادگیری شما نیست. ابتدا یک بسته واژگان را فعال کنید.</string>
+    <string name="lurn_unit">لورن</string>
+    <string name="lurn_balance_label">موجودی کل</string>
+    <string name="lurn_amount_format">+%1$s لورن</string>
+    <string name="lurn_balance_format">%1$s لورن</string>
+    <string name="lurn_today_format">امروز +%1$s</string>
+    <string name="quiz_summary_title">آفرین! آزمون تمام شد</string>
+    <string name="quiz_summary_accuracy_label">دقت پاسخ‌ها</string>
+    <string name="quiz_summary_score_format">%1$s از %2$s</string>
+    <string name="quiz_summary_time_label">زمان کل</string>
+    <string name="quiz_summary_seconds_format">%1$s ثانیه</string>
+    <string name="quiz_summary_base_points">پاسخ‌های درست</string>
+    <string name="quiz_summary_accuracy_bonus">پاداش دقت</string>
+    <string name="quiz_summary_speed_bonus">پاداش سرعت هوشمند</string>
+    <string name="quiz_summary_total_earned">لورن دریافت‌شده</string>
+    <string name="quiz_summary_total_balance">موجودی کل لورن</string>
+    <string name="quiz_summary_daily_cap_note">سقف ۳ آزمون جایزه‌دار امروز تکمیل شده؛ تمرین آزاد شما ثبت شد.</string>
+    <string name="quiz_summary_back_home">بازگشت</string>
+    <string name="review_session_done_with_lurn">مرور امروز تمام شد • +%1$s لورن گرفتید!</string>
     <string name="quiz_error_submit">ثبت پاسخ ممکن نشد. دوباره تلاش کن.</string>
     <string name="quiz_answer_recorded">پاسخ ثبت شد</string>
     <string name="quiz_audio_icon_desc">پخش تلفظ</string>

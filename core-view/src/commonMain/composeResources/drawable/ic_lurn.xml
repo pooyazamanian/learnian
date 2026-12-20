@@ -1,0 +1,22 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Custom Lurn hexagonal crystal gem -->
+    <path
+        android:fillColor="#6C5CE7"
+        android:pathData="M11,3.2L18,7.2V15.2L11,19.2L4,15.2V7.2L11,3.2Z"/>
+    <!-- Inner mint-lavender facet highlight -->
+    <path
+        android:fillColor="#A29BFE"
+        android:pathData="M11,5.8L15.6,8.5V13.9L11,16.6L6.4,13.9V8.5L11,5.8Z"/>
+    <path
+        android:fillColor="#55EFC4"
+        android:fillAlpha="0.65"
+        android:pathData="M11,5.8L6.4,8.5V13.9L11,11.2V5.8Z"/>
+    <!-- Floating warm golden spark -->
+    <path
+        android:fillColor="#FDCB6E"
+        android:pathData="M19.5,2.5L20.3,4.7L22.5,5.5L20.3,6.3L19.5,8.5L18.7,6.3L16.5,5.5L18.7,4.7L19.5,2.5Z"/>
+</vector>
