@@ -14,6 +14,7 @@ import com.learnian.core.view.resources.review_error_bookmark
 import com.learnian.core.view.resources.review_error_load
 import com.learnian.core.view.resources.review_error_rate
 import com.learnian.core.view.resources.review_session_done
+import com.learnian.core.view.resources.review_session_done_with_lurn
 import com.learnian.core.view.resources.review_session_empty
 import com.learnian.review.domain.model.FsrsRating
 import com.learnian.review.domain.model.ReviewQueueCard
@@ -162,6 +163,7 @@ class ReviewViewModel(
     }
 
     private fun finishSession() {
+        val earned = currentState.sessionLurnEarned
         updateState {
             copy(
                 isLoading = false,
@@ -171,11 +173,16 @@ class ReviewViewModel(
                 sessionIndex = 0,
                 sessionCompletedOffset = 0,
                 sessionRemainingOnServer = 0,
+                sessionLurnEarned = 0,
             )
         }
         sendEffect(
             ReviewEffect.ShowToast(
-                message = UiText.Resource(Res.string.review_session_done),
+                message = if (earned > 0) {
+                    UiText.Resource(Res.string.review_session_done_with_lurn, earned.toString())
+                } else {
+                    UiText.Resource(Res.string.review_session_done)
+                },
                 type = ClayToastType.Success,
             ),
         )
@@ -213,8 +220,10 @@ class ReviewViewModel(
                             ),
                         )
                     }
+                    val updatedLurn = currentState.sessionLurnEarned + REVIEW_LURN_PER_CARD
                     val nextIndex = currentState.sessionIndex + 1
                     if (nextIndex >= cards.size) {
+                        updateState { copy(sessionLurnEarned = updatedLurn) }
                         if (currentState.hasMoreSessionCards) {
                             // Automatically load the next page of due cards from the server.
                             loadNextSessionPage(
@@ -230,6 +239,7 @@ class ReviewViewModel(
                                 isAnswerRevealed = false,
                                 sessionCards = cards,
                                 sessionIndex = nextIndex,
+                                sessionLurnEarned = updatedLurn,
                             )
                         }
                         loadSessionCard(cards[nextIndex])
@@ -458,5 +468,9 @@ class ReviewViewModel(
             delay(1_200)
             updateState { copy(isAudioPlaying = false, playingLocale = null) }
         }
+    }
+
+    private companion object {
+        const val REVIEW_LURN_PER_CARD = 5
     }
 }

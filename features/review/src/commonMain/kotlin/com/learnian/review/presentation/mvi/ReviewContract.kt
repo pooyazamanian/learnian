@@ -74,6 +74,8 @@ data class ReviewState(
     val sessionCompletedOffset: Int = 0,
     /** Additional cards still waiting on the server after the current page. */
     val sessionRemainingOnServer: Int = 0,
+    /** Fixed Lurn points accumulated during the active FSRS session (+5 per graded card). */
+    val sessionLurnEarned: Int = 0,
     /** Whether the answer side of the flashcard is visible. */
     val isAnswerRevealed: Boolean = false,
     /** FSRS-safe free review mode over learned words (never submits grades). */
