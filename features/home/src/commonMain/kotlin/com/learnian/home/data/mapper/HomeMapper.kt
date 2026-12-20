@@ -15,4 +15,6 @@ fun HomeDashboardDto.toDomain(): HomeDashboard = HomeDashboard(
     dueReviewsCount = dueReviewsCount.coerceAtLeast(0),
     newWordsCount = newWordsCount.coerceAtLeast(0),
     retentionRate = retentionRate?.coerceIn(0, 100),
+    totalPoints = totalPoints.coerceAtLeast(0),
+    pointsToday = pointsToday.coerceAtLeast(0),
 )

@@ -122,6 +122,8 @@ fun HomeScreen(
                 userName = dashboard.userName,
                 streakDays = dashboard.streakDays,
                 levelLabel = dashboard.levelLabel,
+                totalPoints = dashboard.totalPoints,
+                pointsToday = dashboard.pointsToday,
                 modifier = Modifier.fillMaxWidth(),
             )
 

@@ -215,26 +215,35 @@ fun HomeOwlCoachCard(
                 // 2. Owl Mascot Container on the Right
                 Column(
                     modifier = Modifier
-                        .width(118.dp)
+                        .width(114.dp)
                         .fillMaxHeight()
                         .background(
-                            color = ClayTheme.colors.surfaceSunken,
+                            color = ClayTheme.colors.primaryContainer.copy(alpha = 0.55f),
                             shape = RoundedCornerShape(AppCorners.Large),
                         )
-                        .padding(vertical = 12.dp, horizontal = 6.dp),
+                        .padding(vertical = 10.dp, horizontal = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Text(
-                        text = stringResource(Res.string.home_owl_title),
-                        style = AppTypography.titleSmall.copy(
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 13.5.sp,
-                        ),
-                        color = ClayTheme.colors.textPrimary,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                    )
+                    Box(
+                        modifier = Modifier
+                            .background(
+                                color = ClayTheme.colors.surface.copy(alpha = 0.85f),
+                                shape = RoundedCornerShape(AppCorners.Pill),
+                            )
+                            .padding(horizontal = 8.dp, vertical = 3.dp),
+                    ) {
+                        Text(
+                            text = stringResource(Res.string.home_owl_title),
+                            style = AppTypography.labelSmall.copy(
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 11.sp,
+                            ),
+                            color = ClayTheme.colors.primary,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                        )
+                    }
 
                     Box(
                         modifier = Modifier
@@ -245,7 +254,7 @@ fun HomeOwlCoachCard(
                         BaseImage(
                             resource = Res.drawable.owl,
                             contentDescription = stringResource(Res.string.home_owl_title),
-                            modifier = Modifier.size(96.dp),
+                            modifier = Modifier.size(90.dp),
                         )
                     }
                 }

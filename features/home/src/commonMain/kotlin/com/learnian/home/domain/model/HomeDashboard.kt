@@ -14,6 +14,8 @@ data class HomeDashboard(
     val dueReviewsCount: Int,
     val newWordsCount: Int,
     val retentionRate: Int?,
+    val totalPoints: Int = 0,
+    val pointsToday: Int = 0,
 ) {
     /** Total cards ready for study right now (due reviews + available new words). */
     val totalReadyCards: Int

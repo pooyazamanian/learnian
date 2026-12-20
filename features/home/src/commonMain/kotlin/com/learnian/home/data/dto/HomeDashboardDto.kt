@@ -18,4 +18,6 @@ data class HomeDashboardDto(
     @SerialName("due_reviews") val dueReviewsCount: Int = 0,
     @SerialName("new_words_count") val newWordsCount: Int = 0,
     @SerialName("retention_rate") val retentionRate: Int? = null,
+    @SerialName("total_points") val totalPoints: Int = 0,
+    @SerialName("points_today") val pointsToday: Int = 0,
 )
