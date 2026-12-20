@@ -23,3 +23,19 @@ data class QuizSession(
     val resolvedTotal: Int
         get() = totalCount.coerceAtLeast(questions.size)
 }
+
+/**
+ * Reward summary returned by `POST /api/quiz/complete` when a quiz round ends.
+ */
+data class QuizCompletionSummary(
+    val correctCount: Int,
+    val totalCount: Int,
+    val accuracyPercent: Int,
+    val durationSeconds: Int,
+    val basePoints: Int,
+    val accuracyBonus: Int,
+    val speedBonus: Int,
+    val earnedPoints: Int,
+    val totalPoints: Int,
+    val dailyCapReached: Boolean = false,
+)

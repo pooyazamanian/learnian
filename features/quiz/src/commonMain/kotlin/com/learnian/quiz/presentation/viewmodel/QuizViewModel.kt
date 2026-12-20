@@ -9,12 +9,16 @@ import com.learnian.core.view.resources.quiz_error_load
 import com.learnian.core.view.resources.quiz_error_submit
 import com.learnian.quiz.domain.model.QuizAnswer
 import com.learnian.quiz.domain.model.QuizPayload
+import com.learnian.quiz.domain.usecase.CompleteQuizParams
+import com.learnian.quiz.domain.usecase.CompleteQuizSessionUseCase
 import com.learnian.quiz.domain.usecase.GetQuizSessionUseCase
 import com.learnian.quiz.domain.usecase.SubmitQuizAnswerUseCase
 import com.learnian.quiz.presentation.mvi.QuizEffect
 import com.learnian.quiz.presentation.mvi.QuizIntent
 import com.learnian.quiz.presentation.mvi.QuizState
 import kotlinx.coroutines.delay
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 
 /**
  * Drives one quiz round.
@@ -27,7 +31,10 @@ import kotlinx.coroutines.delay
 class QuizViewModel(
     private val getQuizSession: GetQuizSessionUseCase,
     private val submitQuizAnswer: SubmitQuizAnswerUseCase,
+    private val completeQuizSession: CompleteQuizSessionUseCase,
 ) : BaseViewModel<QuizState, QuizIntent, QuizEffect>(QuizState()) {
+
+    private var sessionStartedAt: TimeMark? = null
 
     init {
         dispatch(QuizIntent.LoadSession)
@@ -66,6 +73,7 @@ class QuizViewModel(
                         )
                         sendEffect(QuizEffect.NavigateBack)
                     } else {
+                        sessionStartedAt = TimeSource.Monotonic.markNow()
                         updateState {
                             copy(
                                 isLoading = false,
@@ -78,6 +86,9 @@ class QuizViewModel(
                                 isAnswerChecked = false,
                                 isAnswerCorrect = null,
                                 correctAnswer = null,
+                                correctCount = 0,
+                                isCompleting = false,
+                                completionSummary = null,
                             )
                         }
                     }
@@ -157,6 +168,7 @@ class QuizViewModel(
                     isAnswerChecked = true,
                     isAnswerCorrect = result.isCorrect,
                     correctAnswer = result.correctAnswer,
+                    correctCount = if (result.isCorrect) correctCount + 1 else correctCount,
                 )
             }
         }
@@ -165,11 +177,12 @@ class QuizViewModel(
     private fun goToNextQuestion() {
         val state = currentState
         val session = state.session ?: return
+        if (state.isCompleting) return
 
         val isLastLoaded = state.currentIndex >= session.questions.lastIndex
         val isLastInRound = state.currentIndex >= session.resolvedTotal - 1
         if (isLastLoaded || isLastInRound) {
-            sendEffect(QuizEffect.QuizCompleted)
+            completeSession(sessionId = session.id, totalCount = session.questions.size)
             return
         }
 
@@ -182,6 +195,33 @@ class QuizViewModel(
                 isAnswerCorrect = null,
                 correctAnswer = null,
             )
+        }
+    }
+
+    private fun completeSession(sessionId: String, totalCount: Int) {
+        val elapsedMs = sessionStartedAt?.elapsedNow()?.inWholeMilliseconds ?: 0L
+        val correctCount = currentState.correctCount
+        updateState { copy(isCompleting = true) }
+
+        launchWithHandler {
+            val summary = completeQuizSession(
+                CompleteQuizParams(
+                    sessionId = sessionId,
+                    correctCount = correctCount,
+                    totalCount = totalCount,
+                    durationMs = elapsedMs,
+                ),
+            ).getOrNull()
+
+            updateState {
+                copy(
+                    isCompleting = false,
+                    completionSummary = summary,
+                )
+            }
+            if (summary == null) {
+                sendEffect(QuizEffect.QuizCompleted)
+            }
         }
     }
 

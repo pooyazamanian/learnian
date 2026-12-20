@@ -74,3 +74,26 @@ data class QuizAnswerRequest(
     @SerialName("question_id") val questionId: String,
     @SerialName("is_correct") val isCorrect: Boolean,
 )
+
+@Serializable
+data class QuizCompleteRequestDto(
+    @SerialName("session_id") val sessionId: String,
+    @SerialName("correct_count") val correctCount: Int,
+    @SerialName("total_count") val totalCount: Int,
+    @SerialName("duration_ms") val durationMs: Long,
+)
+
+@Serializable
+data class QuizCompleteResponseDto(
+    @SerialName("session_id") val sessionId: String = "",
+    @SerialName("correct_count") val correctCount: Int = 0,
+    @SerialName("total_count") val totalCount: Int = 0,
+    @SerialName("accuracy_percent") val accuracyPercent: Int = 0,
+    @SerialName("duration_seconds") val durationSeconds: Int = 0,
+    @SerialName("base_points") val basePoints: Int = 0,
+    @SerialName("accuracy_bonus") val accuracyBonus: Int = 0,
+    @SerialName("speed_bonus") val speedBonus: Int = 0,
+    @SerialName("earned_points") val earnedPoints: Int = 0,
+    @SerialName("total_points") val totalPoints: Int = 0,
+    @SerialName("daily_cap_reached") val dailyCapReached: Boolean = false,
+)

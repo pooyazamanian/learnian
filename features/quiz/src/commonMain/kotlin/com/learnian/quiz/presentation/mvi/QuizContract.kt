@@ -5,6 +5,7 @@ import com.learnian.base.UiEffect
 import com.learnian.base.UiIntent
 import com.learnian.base.UiText
 import com.learnian.core.ui.component.toast.ClayToastType
+import com.learnian.quiz.domain.model.QuizCompletionSummary
 import com.learnian.quiz.domain.model.QuizPayload
 import com.learnian.quiz.domain.model.QuizQuestion
 import com.learnian.quiz.domain.model.QuizSession
@@ -30,6 +31,9 @@ data class QuizState(
     val isAnswerCorrect: Boolean? = null,
     val correctAnswer: String? = null,
     val isSubmitting: Boolean = false,
+    val isCompleting: Boolean = false,
+    val correctCount: Int = 0,
+    val completionSummary: QuizCompletionSummary? = null,
     val isAudioPlaying: Boolean = false,
     val playbackSpeed: Float = NORMAL_SPEED,
 ) : LoadableUiState<QuizSession> {

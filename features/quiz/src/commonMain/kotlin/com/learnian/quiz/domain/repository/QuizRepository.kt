@@ -2,20 +2,18 @@ package com.learnian.quiz.domain.repository
 
 import com.learnian.base.BaseRepository
 import com.learnian.base.ResourceKey
+import com.learnian.quiz.domain.model.QuizCompletionSummary
 import com.learnian.quiz.domain.model.QuizSession
 
 /**
- * Source of quiz rounds.
- *
- * The implementation is offline-first: it asks the API first and falls back to the
- * bundled catalog while the backend is not deployed yet.
+ * Source of server-backed quiz rounds and Lurn reward completion.
  */
 interface QuizRepository : BaseRepository<QuizSession> {
 
     override val resourceKey: ResourceKey
         get() = ResourceKey("quiz_session")
 
-    /** Loads the current quiz round (remote first, bundled catalog as fallback). */
+    /** Loads a fresh daily quiz round from the backend. */
     suspend fun getSession(): Result<QuizSession>
 
     /**
@@ -25,4 +23,14 @@ interface QuizRepository : BaseRepository<QuizSession> {
      * result and only log the submission error.
      */
     suspend fun submitAnswer(questionId: String, isCorrect: Boolean): Result<Unit>
+
+    /**
+     * Completes a quiz round and returns the server-computed Lurn reward breakdown.
+     */
+    suspend fun completeSession(
+        sessionId: String,
+        correctCount: Int,
+        totalCount: Int,
+        durationMs: Long,
+    ): Result<QuizCompletionSummary>
 }

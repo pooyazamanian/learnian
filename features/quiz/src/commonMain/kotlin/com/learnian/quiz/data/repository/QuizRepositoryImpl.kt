@@ -1,7 +1,9 @@
 package com.learnian.quiz.data.repository
 
+import com.learnian.quiz.data.dto.QuizCompleteRequestDto
 import com.learnian.quiz.data.mapper.toDomain
 import com.learnian.quiz.data.remote.QuizApi
+import com.learnian.quiz.domain.model.QuizCompletionSummary
 import com.learnian.quiz.domain.model.QuizSession
 import com.learnian.quiz.domain.repository.QuizRepository
 
@@ -23,5 +25,34 @@ class QuizRepositoryImpl(
     override suspend fun submitAnswer(questionId: String, isCorrect: Boolean): Result<Unit> {
         // Best effort: the learner keeps the graded result even on a transient network blip.
         return api.submitAnswer(questionId = questionId, isCorrect = isCorrect).map { }
+    }
+
+    override suspend fun completeSession(
+        sessionId: String,
+        correctCount: Int,
+        totalCount: Int,
+        durationMs: Long,
+    ): Result<QuizCompletionSummary> {
+        return api.completeSession(
+            QuizCompleteRequestDto(
+                sessionId = sessionId,
+                correctCount = correctCount,
+                totalCount = totalCount,
+                durationMs = durationMs.coerceAtLeast(0L),
+            ),
+        ).map { dto ->
+            QuizCompletionSummary(
+                correctCount = dto.correctCount,
+                totalCount = dto.totalCount,
+                accuracyPercent = dto.accuracyPercent,
+                durationSeconds = dto.durationSeconds,
+                basePoints = dto.basePoints,
+                accuracyBonus = dto.accuracyBonus,
+                speedBonus = dto.speedBonus,
+                earnedPoints = dto.earnedPoints,
+                totalPoints = dto.totalPoints,
+                dailyCapReached = dto.dailyCapReached,
+            )
+        }
     }
 }

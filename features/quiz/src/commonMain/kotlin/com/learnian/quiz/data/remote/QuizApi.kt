@@ -4,6 +4,8 @@ import com.learnian.core.network.config.AppConfig
 import com.learnian.core.network.util.KtorClientWrapper
 import com.learnian.core.network.util.Result as NetworkResult
 import com.learnian.quiz.data.dto.QuizAnswerRequest
+import com.learnian.quiz.data.dto.QuizCompleteRequestDto
+import com.learnian.quiz.data.dto.QuizCompleteResponseDto
 import com.learnian.quiz.data.dto.QuizSessionDto
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.withTimeout
@@ -34,6 +36,17 @@ class QuizApi(
             client.postUnit(
                 urlString = "quiz/answers",
                 body = QuizAnswerRequest(questionId = questionId, isCorrect = isCorrect),
+            )
+        }
+    }
+
+    suspend fun completeSession(
+        requestBody: QuizCompleteRequestDto,
+    ): kotlin.Result<QuizCompleteResponseDto> {
+        return request {
+            client.post<QuizCompleteResponseDto>(
+                urlString = "quiz/complete",
+                body = requestBody,
             )
         }
     }

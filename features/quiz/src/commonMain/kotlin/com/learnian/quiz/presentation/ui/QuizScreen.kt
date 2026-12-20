@@ -45,6 +45,7 @@ import com.learnian.core.view.resources.quiz_finish
 import com.learnian.core.view.resources.quiz_next_question
 import com.learnian.quiz.presentation.component.QuizHeader
 import com.learnian.quiz.presentation.component.QuizQuestionBody
+import com.learnian.quiz.presentation.component.QuizSummaryContent
 import com.learnian.quiz.presentation.mvi.QuizEffect
 import com.learnian.quiz.presentation.mvi.QuizIntent
 import com.learnian.quiz.presentation.viewmodel.QuizViewModel
@@ -105,9 +106,15 @@ fun QuizScreen(
         loadingContent = { QuizSkeleton() },
         modifier = modifier.fillMaxSize(),
     ) {
+        val summary = state.completionSummary
         val question = state.question
 
-        if (question != null) {
+        if (summary != null) {
+            QuizSummaryContent(
+                summary = summary,
+                onDoneClick = { viewModel.dispatch(QuizIntent.NavigateBack) },
+            )
+        } else if (question != null) {
             Column(modifier = Modifier.fillMaxSize()) {
                 Column(
                     modifier = Modifier
@@ -171,9 +178,9 @@ fun QuizScreen(
                             }
                         },
                         enabled = if (state.isAnswerChecked) {
-                            !state.isSubmitting
+                            !state.isSubmitting && !state.isCompleting
                         } else {
-                            state.canSubmit && !state.isSubmitting
+                            state.canSubmit && !state.isSubmitting && !state.isCompleting
                         },
                         modifier = Modifier.fillMaxWidth(),
                     )

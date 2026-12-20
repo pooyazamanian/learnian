@@ -3,6 +3,7 @@ package com.learnian.quiz.di
 import com.learnian.quiz.data.remote.QuizApi
 import com.learnian.quiz.data.repository.QuizRepositoryImpl
 import com.learnian.quiz.domain.repository.QuizRepository
+import com.learnian.quiz.domain.usecase.CompleteQuizSessionUseCase
 import com.learnian.quiz.domain.usecase.GetQuizSessionUseCase
 import com.learnian.quiz.domain.usecase.SubmitQuizAnswerUseCase
 import com.learnian.quiz.presentation.viewmodel.QuizViewModel
@@ -25,6 +26,7 @@ val quizModule: Module = module {
 
     factoryOf(::GetQuizSessionUseCase)
     factoryOf(::SubmitQuizAnswerUseCase)
+    factoryOf(::CompleteQuizSessionUseCase)
 
     viewModelOf(::QuizViewModel)
 }
