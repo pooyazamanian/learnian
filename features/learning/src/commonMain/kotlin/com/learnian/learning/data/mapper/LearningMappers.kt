@@ -38,28 +38,36 @@ internal fun EnrollmentDto.toDomain(totalWords: Int): PackageEnrollment = Packag
     ),
 )
 
-internal fun PackageDto.toDomain(): LearningPackage = LearningPackage(
-    id = id,
-    title = title,
-    description = description,
-    category = category.toCategory(),
-    cefrBand = cefrBand.toCefrBand(),
-    levelLabel = levelLabel,
-    audienceLabel = audienceLabel,
-    updatedLabel = updatedLabel,
-    version = version,
-    totalWords = totalWords,
-    lessonCount = lessonCount,
-    audioCoveragePercent = audioCoveragePercent,
-    fsrsVersion = fsrsVersion,
-    rating = rating,
-    ratingCount = ratingCount,
-    studentCount = studentCount,
-    recommendedDailyWords = recommendedDailyWords,
-    whyStudy = whyStudy,
-    highlights = highlights,
-    testimonial = testimonial?.toDomain(),
-)
+internal fun PackageDto.toDomain(): LearningPackage {
+    val primaryBand = cefrBand.toCefrBand()
+    val resolvedBands = cefrBands
+        .mapNotNull(String::toCefrBandOrNull)
+        .toSet()
+        .ifEmpty { setOf(primaryBand) }
+    return LearningPackage(
+        id = id,
+        title = title,
+        description = description,
+        category = category.toCategory(),
+        cefrBand = primaryBand,
+        cefrBands = resolvedBands,
+        levelLabel = levelLabel,
+        audienceLabel = audienceLabel,
+        updatedLabel = updatedLabel,
+        version = version,
+        totalWords = totalWords,
+        lessonCount = lessonCount,
+        audioCoveragePercent = audioCoveragePercent,
+        fsrsVersion = fsrsVersion,
+        rating = rating,
+        ratingCount = ratingCount,
+        studentCount = studentCount,
+        recommendedDailyWords = recommendedDailyWords,
+        whyStudy = whyStudy,
+        highlights = highlights,
+        testimonial = testimonial?.toDomain(),
+    )
+}
 
 internal fun TestimonialDto.toDomain(): PackageTestimonial = PackageTestimonial(
     quote = quote,
@@ -70,18 +78,21 @@ internal fun TestimonialDto.toDomain(): PackageTestimonial = PackageTestimonial(
 )
 
 internal fun String.toCategory(): PackageCategory = when (lowercase()) {
-    "exams", "exam", "university" -> PackageCategory.EXAMS
-    "migration", "ielts" -> PackageCategory.MIGRATION
+    "specialized", "tech", "programming", "business", "work", "medical" -> PackageCategory.SPECIALIZED
+    "exams", "exam", "university", "ielts" -> PackageCategory.EXAMS
+    "migration", "immigration" -> PackageCategory.MIGRATION
     else -> PackageCategory.GENERAL
 }
 
-internal fun String.toCefrBand(): CefrBand = when (lowercase()) {
+internal fun String.toCefrBandOrNull(): CefrBand? = when (lowercase()) {
     "a1_a2", "a1", "a2" -> CefrBand.A1_A2
     "b1" -> CefrBand.B1
     "b2" -> CefrBand.B2
     "c1_c2", "c1", "c2" -> CefrBand.C1_C2
-    else -> CefrBand.B1
+    else -> null
 }
+
+internal fun String.toCefrBand(): CefrBand = toCefrBandOrNull() ?: CefrBand.B1
 
 internal fun String.toPracticeMode(): PracticeMode =
     if (lowercase() == "quiz") PracticeMode.QUIZ else PracticeMode.FLASHCARDS

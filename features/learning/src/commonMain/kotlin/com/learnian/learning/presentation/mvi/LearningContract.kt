@@ -20,16 +20,17 @@ data class LearningState(
     override val supportsCache: Boolean = true,
     val searchQuery: String = "",
     val category: PackageCategory? = null,
+    val cefrBand: CefrBand? = null,
 ) : LoadableUiState<LearningCatalog> {
 
     val catalog: LearningCatalog? get() = safeData
 
-    /** Packages matching the active search term and category chip. */
+    /** Packages matching the active search term, category chip and CEFR level filter. */
     val visiblePackages: List<LearningPackage>
-        get() = catalog?.filterPackages(searchQuery, category).orEmpty()
+        get() = catalog?.filterPackages(searchQuery, category, cefrBand).orEmpty()
 
     val hasActiveFilter: Boolean
-        get() = searchQuery.isNotBlank() || category != null
+        get() = searchQuery.isNotBlank() || category != null || cefrBand != null
 }
 
 /** User intents of the learning hub. */
@@ -41,7 +42,7 @@ sealed interface LearningIntent : UiIntent {
     data class PackageClicked(val packageId: String) : LearningIntent
     data class PackageSettingsClicked(val packageId: String) : LearningIntent
     data class LevelClicked(val band: CefrBand) : LearningIntent
-    data object StartLevelTest : LearningIntent
+    data object ClearCefrFilter : LearningIntent
     data object StartStudy : LearningIntent
 }
 
@@ -49,6 +50,7 @@ sealed interface LearningIntent : UiIntent {
 sealed interface LearningEffect : UiEffect {
     data class OpenPackage(val packageId: String) : LearningEffect
     data class OpenPackageSettings(val packageId: String) : LearningEffect
+    data object ScrollToDiscovery : LearningEffect
     data object StartStudySession : LearningEffect
     data class ShowToast(
         val message: UiText,

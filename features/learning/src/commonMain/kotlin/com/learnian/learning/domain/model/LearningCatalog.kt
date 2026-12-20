@@ -25,10 +25,10 @@ data class TodayPlan(
         get() = activePackageId != null && activePackages > 0
 }
 
-/** A CEFR shortcut card on the hub: "start this level" points to a featured package. */
+/** A CEFR level card summarizing every package that covers [band]. */
 data class CefrLevel(
     val band: CefrBand,
-    val featuredPackageId: String,
+    val packageCount: Int,
     val wordCount: Int,
 )
 
@@ -129,11 +129,17 @@ fun buildLearningCatalog(
     )
 }
 
-/** One shortcut per CEFR band, pointing at its richest package. */
+/** One CEFR level summary per band that at least one package covers. */
 private fun cefrLevelsOf(packages: List<LearningPackage>): List<CefrLevel> =
     CefrBand.entries.mapNotNull { band ->
-        packages
-            .filter { it.cefrBand == band }
-            .maxByOrNull { it.totalWords }
-            ?.let { CefrLevel(band = band, featuredPackageId = it.id, wordCount = it.totalWords) }
+        val matching = packages.filter { band in it.cefrBands }
+        if (matching.isEmpty()) {
+            null
+        } else {
+            CefrLevel(
+                band = band,
+                packageCount = matching.size,
+                wordCount = matching.sumOf { it.totalWords },
+            )
+        }
     }

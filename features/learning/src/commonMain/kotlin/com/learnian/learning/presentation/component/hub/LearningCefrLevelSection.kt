@@ -1,7 +1,6 @@
 package com.learnian.learning.presentation.component.hub
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
@@ -15,18 +14,17 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.learnian.core.ui.component.button.ClayButton
-import com.learnian.core.ui.component.button.ClayButtonVariant
 import com.learnian.core.ui.component.card.ClayCard
-import com.learnian.core.ui.component.chip.ClayChipStyle
 import com.learnian.core.ui.component.chip.ChipIconPosition
+import com.learnian.core.ui.component.chip.ClayChipStyle
 import com.learnian.core.ui.component.chip.ClayStatusChip
+import com.learnian.core.ui.component.header.ClaySectionHeader
 import com.learnian.core.ui.component.icon.BaseIcon
-import com.learnian.core.ui.modifiers.clayRestingFloat
 import com.learnian.core.ui.theme.AppCorners
 import com.learnian.core.ui.theme.AppTypography
 import com.learnian.core.ui.theme.ClayTheme
@@ -34,48 +32,43 @@ import com.learnian.core.ui.theme.Spacing
 import com.learnian.core.view.resources.Res
 import com.learnian.core.view.resources.ic_check
 import com.learnian.core.view.resources.ic_chevron_left
-import com.learnian.core.view.resources.ic_compass
-import com.learnian.core.view.resources.ic_tune
-import com.learnian.core.view.resources.learning_level_start
-import com.learnian.core.view.resources.learning_level_test_action
-import com.learnian.core.view.resources.learning_level_test_desc
-import com.learnian.core.view.resources.learning_level_test_title
+import com.learnian.core.view.resources.ic_chevron_right
+import com.learnian.core.view.resources.learning_level_active_filter
+import com.learnian.core.view.resources.learning_level_packs_words
+import com.learnian.core.view.resources.learning_level_view_packs
 import com.learnian.core.view.resources.learning_levels_subtitle
 import com.learnian.core.view.resources.learning_levels_title
 import com.learnian.learning.domain.model.CefrBand
 import com.learnian.learning.domain.model.CefrLevel
-import com.learnian.core.ui.component.header.ClaySectionHeader
+import com.learnian.learning.presentation.mapper.asGroupedCount
 import com.learnian.learning.presentation.mapper.codeRes
 import com.learnian.learning.presentation.mapper.containerColor
 import com.learnian.learning.presentation.mapper.contentColor
-import com.learnian.learning.presentation.mapper.descriptionRes
 import com.learnian.learning.presentation.mapper.glyphRes
 import com.learnian.learning.presentation.mapper.titleRes
 import org.jetbrains.compose.resources.stringResource
 
-/** CEFR shortcut grid plus the placement-test call to action. */
+/**
+ * Real CEFR level filter cards backed strictly by database decks (`cefr_bands`).
+ * Tapping a level filters the discovery catalog to every pack covering that level
+ * (including multi-level packs such as A1–C1), rather than jumping into one pack.
+ */
 @Composable
 fun LearningCefrLevelSection(
     levels: List<CefrLevel>,
+    selectedBand: CefrBand?,
     onLevelClick: (CefrBand) -> Unit,
-    onStartTest: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    if (levels.isEmpty()) return
+
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(Spacing.Comfortable),
+        verticalArrangement = Arrangement.spacedBy(Spacing.Standard),
     ) {
         ClaySectionHeader(
             title = stringResource(Res.string.learning_levels_title),
             subtitle = stringResource(Res.string.learning_levels_subtitle),
-            trailing = {
-                BaseIcon(
-                    resource = Res.drawable.ic_tune,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp),
-                    tint = ClayTheme.colors.textSecondary,
-                )
-            },
         )
 
         levels.chunked(2).forEach { rowLevels ->
@@ -83,11 +76,12 @@ fun LearningCefrLevelSection(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(IntrinsicSize.Max),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.Small),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.Standard),
             ) {
                 rowLevels.forEach { level ->
                     LearningCefrLevelCard(
                         level = level,
+                        isSelected = selectedBand == level.band,
                         onClick = { onLevelClick(level.band) },
                         modifier = Modifier
                             .weight(1f)
@@ -99,31 +93,33 @@ fun LearningCefrLevelSection(
                 }
             }
         }
-
-        LearningLevelTestBanner(onStartTest = onStartTest)
     }
 }
 
 @Composable
 private fun LearningCefrLevelCard(
     level: CefrLevel,
+    isSelected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val band = level.band
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+
     ClayCard(
         modifier = modifier,
         backgroundColor = band.containerColor(),
         cornerRadius = AppCorners.Large,
-        padding = Spacing.Comfortable,
-        shadowColor = ClayTheme.colors.shadowOuter,
+        padding = 14.dp,
+        borderColor = if (isSelected) ClayTheme.colors.primary else null,
+        shadowColor = if (isSelected) ClayTheme.colors.primary.copy(alpha = 0.22f) else ClayTheme.colors.shadowOuter,
         onClick = onClick,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .fillMaxHeight(),
-            verticalArrangement = Arrangement.spacedBy(Spacing.Compact),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -133,7 +129,7 @@ private fun LearningCefrLevelCard(
                     text = stringResource(band.codeRes()),
                     style = AppTypography.titleMedium.copy(
                         fontWeight = FontWeight.ExtraBold,
-                        fontSize = 16.sp,
+                        fontSize = 18.sp,
                     ),
                     color = band.contentColor(),
                 )
@@ -141,120 +137,58 @@ private fun LearningCefrLevelCard(
                 BaseIcon(
                     resource = band.glyphRes(),
                     contentDescription = null,
-                    modifier = Modifier.size(16.dp),
-                    tint = band.contentColor().copy(alpha = 0.75f),
+                    modifier = Modifier.size(18.dp),
+                    tint = band.contentColor().copy(alpha = 0.8f),
                 )
             }
 
             Text(
                 text = stringResource(band.titleRes()),
-                style = AppTypography.labelMedium.copy(
+                style = AppTypography.labelLarge.copy(
                     fontWeight = FontWeight.ExtraBold,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                 ),
                 color = band.contentColor(),
             )
             Text(
-                text = stringResource(band.descriptionRes(), level.wordCount),
-                style = AppTypography.bodySmall.copy(fontSize = 9.sp, lineHeight = 13.sp),
+                text = stringResource(
+                    Res.string.learning_level_packs_words,
+                    level.packageCount,
+                    level.wordCount.asGroupedCount(),
+                ),
+                style = AppTypography.bodySmall.copy(fontSize = 11.sp, lineHeight = 16.sp),
                 color = ClayTheme.colors.textSecondary,
             )
 
             Spacer(Modifier.weight(1f))
 
             ClayStatusChip(
-                text = stringResource(Res.string.learning_level_start),
-                style = ClayChipStyle.Resting,
-                backgroundColor = ClayTheme.colors.surface,
-                textColor = ClayTheme.colors.primary,
-                textStyle = AppTypography.labelMedium.copy(
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 9.sp,
+                text = stringResource(
+                    if (isSelected) Res.string.learning_level_active_filter
+                    else Res.string.learning_level_view_packs,
                 ),
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                style = if (isSelected) ClayChipStyle.Embossed else ClayChipStyle.Resting,
+                backgroundColor = if (isSelected) ClayTheme.colors.primary else ClayTheme.colors.surface,
+                textColor = if (isSelected) ClayTheme.colors.onPrimary else ClayTheme.colors.primary,
+                textStyle = AppTypography.labelSmall.copy(
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 10.5.sp,
+                ),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp),
                 icon = {
                     BaseIcon(
-                        resource = Res.drawable.ic_chevron_left,
+                        resource = when {
+                            isSelected -> Res.drawable.ic_check
+                            isRtl -> Res.drawable.ic_chevron_left
+                            else -> Res.drawable.ic_chevron_right
+                        },
                         contentDescription = null,
                         modifier = Modifier.size(12.dp),
-                        tint = ClayTheme.colors.primary,
+                        tint = if (isSelected) ClayTheme.colors.onPrimary else ClayTheme.colors.primary,
                     )
                 },
                 iconPosition = ChipIconPosition.End,
             )
-        }
-    }
-}
-
-@Composable
-private fun LearningLevelTestBanner(
-    onStartTest: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    ClayCard(
-        modifier = modifier.fillMaxWidth(),
-        cornerRadius = AppCorners.XL,
-        padding = Spacing.Section,
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(Spacing.Small),
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clayRestingFloat(
-                        backgroundColor = ClayTheme.colors.primaryContainer,
-                        cornerRadius = AppCorners.Pill,
-                        shadowColor = ClayTheme.colors.primary.copy(alpha = 0.22f),
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                BaseIcon(
-                    resource = Res.drawable.ic_compass,
-                    contentDescription = null,
-                    modifier = Modifier.size(24.dp),
-                    tint = ClayTheme.colors.primary,
-                )
-            }
-            Text(
-                text = stringResource(Res.string.learning_level_test_title),
-                style = AppTypography.titleMedium.copy(
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 15.sp,
-                ),
-                color = ClayTheme.colors.textPrimary,
-                textAlign = TextAlign.Center,
-            )
-            Text(
-                text = stringResource(Res.string.learning_level_test_desc),
-                style = AppTypography.bodySmall.copy(fontSize = 10.sp, lineHeight = 15.sp),
-                color = ClayTheme.colors.textSecondary,
-                textAlign = TextAlign.Center,
-            )
-            ClayButton(
-                onClick = onStartTest,
-                modifier = Modifier.fillMaxWidth(),
-                variant = ClayButtonVariant.Primary,
-                cornerRadius = AppCorners.Large,
-            ) {
-                BaseIcon(
-                    resource = Res.drawable.ic_check,
-                    contentDescription = null,
-                    modifier = Modifier.size(15.dp),
-                    tint = ClayTheme.colors.onPrimary,
-                )
-                Spacer(Modifier.size(Spacing.Small))
-                Text(
-                    text = stringResource(Res.string.learning_level_test_action),
-                    style = AppTypography.labelMedium.copy(
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 11.sp,
-                    ),
-                    color = ClayTheme.colors.onPrimary,
-                )
-            }
         }
     }
 }

@@ -20,6 +20,7 @@ data class PackageDto(
     val description: String = "",
     val category: String = "general",
     @SerialName("cefr_band") val cefrBand: String = "b1",
+    @SerialName("cefr_bands") val cefrBands: List<String> = emptyList(),
     @SerialName("level_label") val levelLabel: String = "",
     @SerialName("audience_label") val audienceLabel: String = "",
     @SerialName("updated_label") val updatedLabel: String = "",

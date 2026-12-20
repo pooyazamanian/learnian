@@ -1,10 +1,8 @@
 package com.learnian.learning.presentation.viewmodel
 
 import com.learnian.base.BaseViewModel
-import com.learnian.base.UiText
 import com.learnian.core.view.resources.Res
 import com.learnian.core.view.resources.learning_error_load
-import com.learnian.core.view.resources.learning_level_test_soon
 import com.learnian.learning.domain.repository.LearningRepository
 import com.learnian.learning.presentation.mapper.toUiMessage
 import com.learnian.learning.presentation.mvi.LearningEffect
@@ -36,15 +34,15 @@ class LearningViewModel(
                 sendEffect(LearningEffect.OpenPackageSettings(intent.packageId))
 
             is LearningIntent.LevelClicked -> {
-                val level = currentState.catalog?.levels?.firstOrNull { it.band == intent.band }
-                    ?: return
-                sendEffect(LearningEffect.OpenPackage(level.featuredPackageId))
+                val nextBand = if (currentState.cefrBand == intent.band) null else intent.band
+                updateState { copy(cefrBand = nextBand) }
+                if (nextBand != null) {
+                    sendEffect(LearningEffect.ScrollToDiscovery)
+                }
             }
 
+            LearningIntent.ClearCefrFilter -> updateState { copy(cefrBand = null) }
             LearningIntent.StartStudy -> sendEffect(LearningEffect.StartStudySession)
-            LearningIntent.StartLevelTest -> sendEffect(
-                LearningEffect.ShowToast(UiText.Resource(Res.string.learning_level_test_soon)),
-            )
         }
     }
 

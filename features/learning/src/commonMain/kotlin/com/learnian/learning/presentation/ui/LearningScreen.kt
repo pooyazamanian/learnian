@@ -15,9 +15,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.unit.dp
 import com.learnian.core.ui.component.shimmer.ShimmerBox
 import com.learnian.core.ui.component.shimmer.ShimmerCard
@@ -29,7 +34,6 @@ import com.learnian.core.ui.theme.Spacing
 import com.learnian.learning.presentation.component.hub.LearningCefrLevelSection
 import com.learnian.learning.presentation.component.hub.LearningDiscoverySection
 import com.learnian.learning.presentation.component.hub.LearningMyPackagesSection
-import com.learnian.learning.presentation.component.hub.LearningTodayPlanCard
 import com.learnian.learning.presentation.mvi.LearningEffect
 import com.learnian.learning.presentation.mvi.LearningIntent
 import com.learnian.learning.presentation.viewmodel.LearningViewModel
@@ -59,6 +63,8 @@ fun LearningScreen(
     val uiState by viewModel.uiState.collectAsState()
     val toastHostState = rememberClayToastHostState()
     val toastScope = rememberCoroutineScope()
+    val scrollState = rememberScrollState()
+    var discoveryOffsetY by remember { mutableIntStateOf(0) }
 
     // Returning from a package detail or its settings can change the plan, so re-read.
     LaunchedEffect(Unit) {
@@ -70,6 +76,7 @@ fun LearningScreen(
             when (effect) {
                 is LearningEffect.OpenPackage -> onOpenPackage(effect.packageId)
                 is LearningEffect.OpenPackageSettings -> onOpenPackageSettings(effect.packageId)
+                LearningEffect.ScrollToDiscovery -> scrollState.animateScrollTo(discoveryOffsetY)
                 LearningEffect.StartStudySession -> onStartStudy()
                 is LearningEffect.ShowToast -> toastHostState.show(
                     toastScope,
@@ -92,15 +99,10 @@ fun LearningScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(contentPadding),
-            verticalArrangement = Arrangement.spacedBy(Spacing.Section),
+            verticalArrangement = Arrangement.spacedBy(Spacing.Large),
         ) {
-            LearningTodayPlanCard(
-                plan = catalog.todayPlan,
-                onContinue = { viewModel.dispatch(LearningIntent.StartStudy) },
-            )
-
             if (catalog.myPackages.isNotEmpty()) {
                 LearningMyPackagesSection(
                     packages = catalog.myPackages,
@@ -122,15 +124,21 @@ fun LearningScreen(
                 onCategorySelected = { category ->
                     viewModel.dispatch(LearningIntent.CategorySelected(category))
                 },
+                onClearCefrFilter = {
+                    viewModel.dispatch(LearningIntent.ClearCefrFilter)
+                },
                 onPackageClick = { packageId ->
                     viewModel.dispatch(LearningIntent.PackageClicked(packageId))
+                },
+                modifier = Modifier.onGloballyPositioned { coords ->
+                    discoveryOffsetY = coords.positionInParent().y.toInt()
                 },
             )
 
             LearningCefrLevelSection(
                 levels = catalog.levels,
+                selectedBand = uiState.cefrBand,
                 onLevelClick = { band -> viewModel.dispatch(LearningIntent.LevelClicked(band)) },
-                onStartTest = { viewModel.dispatch(LearningIntent.StartLevelTest) },
             )
 
             Spacer(Modifier.height(Spacing.Small))
@@ -152,11 +160,6 @@ private fun LearningSkeleton(modifier: Modifier = Modifier) {
             .padding(horizontal = AppPaddings.ScreenHorizontal, vertical = AppPaddings.ScreenVertical),
         verticalArrangement = Arrangement.spacedBy(Spacing.Section),
     ) {
-        ShimmerCard(
-            modifier = Modifier.fillMaxWidth().height(120.dp),
-            brush = shimmer,
-        )
-
         repeat(2) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,

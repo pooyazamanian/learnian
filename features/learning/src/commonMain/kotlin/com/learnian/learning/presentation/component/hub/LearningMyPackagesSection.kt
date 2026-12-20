@@ -1,15 +1,19 @@
 package com.learnian.learning.presentation.component.hub
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -18,13 +22,16 @@ import com.learnian.core.ui.component.button.ClayIconButton
 import com.learnian.core.ui.component.card.ClayCard
 import com.learnian.core.ui.component.chip.ClayChipStyle
 import com.learnian.core.ui.component.chip.ClayStatusChip
+import com.learnian.core.ui.component.header.ClaySectionHeader
 import com.learnian.core.ui.component.icon.BaseIcon
+import com.learnian.core.ui.component.image.BaseImage
 import com.learnian.core.ui.component.progress.ClayProgressBar
 import com.learnian.core.ui.theme.AppCorners
 import com.learnian.core.ui.theme.AppTypography
 import com.learnian.core.ui.theme.ClayTheme
 import com.learnian.core.ui.theme.Spacing
 import com.learnian.core.view.resources.Res
+import com.learnian.core.view.resources.book
 import com.learnian.core.view.resources.ic_settings
 import com.learnian.core.view.resources.learning_my_packages_count
 import com.learnian.core.view.resources.learning_my_packages_title
@@ -33,13 +40,16 @@ import com.learnian.core.view.resources.learning_package_inactive
 import com.learnian.core.view.resources.learning_package_read_of
 import com.learnian.core.view.resources.learning_package_ready
 import com.learnian.core.view.resources.learning_package_settings
+import com.learnian.core.view.resources.learning_settings_percent
 import com.learnian.learning.domain.model.EnrolledPackage
-import com.learnian.core.ui.component.header.ClaySectionHeader
 import com.learnian.learning.presentation.mapper.asGroupedCount
 import com.learnian.learning.presentation.mapper.packageAccentOf
 import org.jetbrains.compose.resources.stringResource
 
-/** "Packages in progress" block of the hub, with the settings shortcut per package. */
+/**
+ * Enrolled packages section with clean surface cards, colored category accent badges,
+ * live progress percentage, and an end-aligned settings shortcut per package.
+ */
 @Composable
 fun LearningMyPackagesSection(
     packages: List<EnrolledPackage>,
@@ -50,27 +60,19 @@ fun LearningMyPackagesSection(
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(Spacing.Comfortable),
+        verticalArrangement = Arrangement.spacedBy(Spacing.Standard),
     ) {
         ClaySectionHeader(
             title = stringResource(Res.string.learning_my_packages_title),
             trailing = {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.Compact),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    ClayStatusChip(
-                        text = stringResource(Res.string.learning_my_packages_count, activeCount),
-                        style = ClayChipStyle.Resting,
-                        backgroundColor = ClayTheme.colors.surface,
-                        textColor = ClayTheme.colors.textSecondary,
-                        textStyle = AppTypography.labelMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 10.sp,
-                        ),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp),
-                    )
-                }
+                ClayStatusChip(
+                    text = stringResource(Res.string.learning_my_packages_count, activeCount),
+                    style = ClayChipStyle.Resting,
+                    backgroundColor = ClayTheme.colors.primaryContainer,
+                    textColor = ClayTheme.colors.onPrimaryContainer,
+                    textStyle = AppTypography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                )
             },
         )
 
@@ -84,10 +86,6 @@ fun LearningMyPackagesSection(
     }
 }
 
-/**
- * One enrolled package: progress, due reviews and the settings shortcut that lives
- * where the package illustration used to be, right next to the title.
- */
 @Composable
 fun LearningMyPackageCard(
     enrolled: EnrolledPackage,
@@ -101,62 +99,69 @@ fun LearningMyPackageCard(
 
     ClayCard(
         modifier = modifier.fillMaxWidth(),
-        backgroundColor = accent.container,
+        backgroundColor = ClayTheme.colors.surface,
         cornerRadius = AppCorners.Large,
-        padding = Spacing.Comfortable,
-        shadowColor = accent.shadow,
+        padding = 14.dp,
+        shadowColor = ClayTheme.colors.shadowOuter,
         onClick = onClick,
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(Spacing.Small),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.Comfortable),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                ClayIconButton(
-                    onClick = onSettingsClick,
-                    size = 40.dp,
-                    cornerRadius = AppCorners.Medium,
-                    backgroundColor = ClayTheme.colors.surface,
+                Box(
+                    modifier = Modifier
+                        .size(46.dp)
+                        .clip(RoundedCornerShape(AppCorners.Medium))
+                        .background(accent.container),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    BaseIcon(
-                        resource = Res.drawable.ic_settings,
-                        contentDescription = stringResource(Res.string.learning_package_settings),
-                        modifier = Modifier.size(19.dp),
-                        tint = accent.strong,
+                    BaseImage(
+                        resource = Res.drawable.book,
+                        contentDescription = null,
+                        modifier = Modifier.size(30.dp),
                     )
                 }
 
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.Compact),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Text(
                         text = info.title,
-                        style = AppTypography.titleMedium.copy(
+                        style = AppTypography.titleSmall.copy(
                             fontWeight = FontWeight.ExtraBold,
-                            fontSize = 14.sp,
-                            lineHeight = 19.sp,
+                            fontSize = 14.5.sp,
+                            lineHeight = 20.sp,
                         ),
                         color = ClayTheme.colors.textPrimary,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Compact)) {
-                        ClayStatusChip(
-                            text = info.levelLabel,
-                            style = ClayChipStyle.Resting,
-                            backgroundColor = accent.strong,
-                            textColor = accent.onStrong,
-                            textStyle = AppTypography.labelMedium.copy(
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 9.sp,
-                            ),
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 3.dp),
-                        )
+
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (info.levelLabel.isNotBlank()) {
+                            ClayStatusChip(
+                                text = info.levelLabel,
+                                style = ClayChipStyle.Resting,
+                                backgroundColor = accent.container,
+                                textColor = accent.strong,
+                                textStyle = AppTypography.labelSmall.copy(
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 10.sp,
+                                ),
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 3.dp),
+                            )
+                        }
+
                         if (enrolled.enrollment.isActive) {
                             ClayStatusChip(
                                 text = if (progress.dueToday > 0) {
@@ -165,11 +170,19 @@ fun LearningMyPackageCard(
                                     stringResource(Res.string.learning_package_ready)
                                 },
                                 style = ClayChipStyle.Resting,
-                                backgroundColor = ClayTheme.colors.surface,
-                                textColor = ClayTheme.colors.textPrimary,
-                                textStyle = AppTypography.labelMedium.copy(
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 9.sp,
+                                backgroundColor = if (progress.dueToday > 0) {
+                                    ClayTheme.colors.tertiaryContainer
+                                } else {
+                                    ClayTheme.colors.secondaryContainer
+                                },
+                                textColor = if (progress.dueToday > 0) {
+                                    ClayTheme.colors.onTertiaryContainer
+                                } else {
+                                    ClayTheme.colors.onSecondaryContainer
+                                },
+                                textStyle = AppTypography.labelSmall.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 10.sp,
                                 ),
                                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 3.dp),
                             )
@@ -177,40 +190,70 @@ fun LearningMyPackageCard(
                             ClayStatusChip(
                                 text = stringResource(Res.string.learning_package_inactive),
                                 style = ClayChipStyle.Resting,
-                                backgroundColor = ClayTheme.colors.surface,
+                                backgroundColor = ClayTheme.colors.surfaceSunken,
                                 textColor = ClayTheme.colors.textSecondary,
-                                textStyle = AppTypography.labelMedium.copy(
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 9.sp,
+                                textStyle = AppTypography.labelSmall.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 10.sp,
                                 ),
                                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 3.dp),
                             )
                         }
                     }
                 }
+
+                ClayIconButton(
+                    onClick = onSettingsClick,
+                    size = 38.dp,
+                    cornerRadius = AppCorners.Medium,
+                    backgroundColor = ClayTheme.colors.surfaceSunken,
+                ) {
+                    BaseIcon(
+                        resource = Res.drawable.ic_settings,
+                        contentDescription = stringResource(Res.string.learning_package_settings),
+                        modifier = Modifier.size(18.dp),
+                        tint = ClayTheme.colors.textSecondary,
+                    )
+                }
             }
 
-            Text(
-                text = stringResource(
-                    Res.string.learning_package_read_of,
-                    progress.learnedWords.asGroupedCount(),
-                    progress.totalWords.asGroupedCount(),
-                ),
-                style = AppTypography.bodySmall.copy(fontSize = 10.sp),
-                color = ClayTheme.colors.textSecondary,
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(
+                            Res.string.learning_package_read_of,
+                            progress.learnedWords.asGroupedCount(),
+                            progress.totalWords.asGroupedCount(),
+                        ),
+                        style = AppTypography.bodySmall.copy(fontSize = 11.5.sp),
+                        color = ClayTheme.colors.textSecondary,
+                    )
+                    Text(
+                        text = stringResource(Res.string.learning_settings_percent, progress.percent),
+                        style = AppTypography.labelSmall.copy(
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 11.5.sp,
+                        ),
+                        color = if (enrolled.enrollment.isActive) accent.strong else ClayTheme.colors.textSecondary,
+                    )
+                }
 
-            ClayProgressBar(
-                progress = progress.fraction,
-                modifier = Modifier.fillMaxWidth(),
-                trackColor = ClayTheme.colors.surface,
-                progressColor = if (enrolled.enrollment.isActive) {
-                    accent.strong
-                } else {
-                    ClayTheme.colors.textSecondary
-                },
-                height = 10.dp,
-            )
+                ClayProgressBar(
+                    progress = progress.fraction,
+                    modifier = Modifier.fillMaxWidth(),
+                    trackColor = ClayTheme.colors.surfaceSunken,
+                    progressColor = if (enrolled.enrollment.isActive) {
+                        accent.strong
+                    } else {
+                        ClayTheme.colors.textSecondary
+                    },
+                    height = 9.dp,
+                )
+            }
         }
     }
 }

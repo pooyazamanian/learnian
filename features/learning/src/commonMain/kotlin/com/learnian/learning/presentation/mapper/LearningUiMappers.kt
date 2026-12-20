@@ -11,6 +11,7 @@ import com.learnian.core.view.resources.ic_school
 import com.learnian.core.view.resources.learning_category_exams
 import com.learnian.core.view.resources.learning_category_general
 import com.learnian.core.view.resources.learning_category_migration
+import com.learnian.core.view.resources.learning_category_specialized
 import com.learnian.core.view.resources.learning_details_mode_flashcards
 import com.learnian.core.view.resources.learning_details_mode_flashcards_desc
 import com.learnian.core.view.resources.learning_details_mode_quiz
@@ -39,6 +40,7 @@ import org.jetbrains.compose.resources.StringResource
 /** Localized label of a discovery category. */
 fun PackageCategory.labelRes(): StringResource = when (this) {
     PackageCategory.GENERAL -> Res.string.learning_category_general
+    PackageCategory.SPECIALIZED -> Res.string.learning_category_specialized
     PackageCategory.EXAMS -> Res.string.learning_category_exams
     PackageCategory.MIGRATION -> Res.string.learning_category_migration
 }
@@ -123,20 +125,22 @@ fun Float.asRating(): String {
 }
 
 /**
- * Applies the discovery filters of the hub (free-text search + category chip).
+ * Applies the discovery filters of the hub (free-text search + category chip + CEFR level).
  */
 fun LearningCatalog.filterPackages(
     query: String,
     category: PackageCategory?,
+    cefrBand: CefrBand? = null,
 ): List<LearningPackage> {
     val term = query.trim()
     return packages.filter { pkg ->
         val matchesCategory = category == null || pkg.category == category
+        val matchesCefr = cefrBand == null || cefrBand in pkg.cefrBands
         val matchesQuery = term.isEmpty() ||
             pkg.title.contains(term, ignoreCase = true) ||
             pkg.description.contains(term, ignoreCase = true) ||
             pkg.levelLabel.contains(term, ignoreCase = true) ||
             pkg.audienceLabel.contains(term, ignoreCase = true)
-        matchesCategory && matchesQuery
+        matchesCategory && matchesCefr && matchesQuery
     }
 }

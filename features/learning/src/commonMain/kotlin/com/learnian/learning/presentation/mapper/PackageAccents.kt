@@ -25,6 +25,12 @@ data class PackageAccent(
 @Composable
 fun packageAccentOf(category: PackageCategory): PackageAccent = when (category) {
     PackageCategory.GENERAL -> PackageAccent(
+        container = ClayTheme.colors.secondaryContainer,
+        strong = ClayTheme.colors.secondary,
+        onStrong = ClayTheme.colors.onSecondary,
+    )
+
+    PackageCategory.SPECIALIZED -> PackageAccent(
         container = ClayTheme.colors.primaryContainer,
         strong = ClayTheme.colors.primary,
         onStrong = ClayTheme.colors.onPrimary,
@@ -37,8 +43,8 @@ fun packageAccentOf(category: PackageCategory): PackageAccent = when (category) 
     )
 
     PackageCategory.MIGRATION -> PackageAccent(
-        container = ClayTheme.colors.secondaryContainer,
-        strong = ClayTheme.colors.secondary,
-        onStrong = ClayTheme.colors.onSecondary,
+        container = ClayTheme.colors.surfaceSunken,
+        strong = ClayTheme.colors.onPrimaryContainer,
+        onStrong = ClayTheme.colors.onPrimary,
     )
 }

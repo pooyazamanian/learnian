@@ -19,6 +19,7 @@ const val DEFAULT_DAILY_CAPACITY: Int = 40
 /** Catalog taxonomy used for the discovery chips on the learning hub. */
 enum class PackageCategory {
     GENERAL,
+    SPECIALIZED,
     EXAMS,
     MIGRATION,
 }
@@ -59,6 +60,7 @@ data class LearningPackage(
     val description: String,
     val category: PackageCategory,
     val cefrBand: CefrBand,
+    val cefrBands: Set<CefrBand> = setOf(cefrBand),
     val levelLabel: String,
     val audienceLabel: String,
     val updatedLabel: String,
