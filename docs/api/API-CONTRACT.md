@@ -18,6 +18,7 @@
 | قالب داده | JSON با نام‌گذاری **snake_case** در همه‌ی endpointها (از جمله `auth/refresh`؛ بخش ۳.۱۰) |
 | `Content-Type` | `application/json` فقط روی درخواست‌های دارای بدنه |
 | احراز هویت | هدر `Authorization: Bearer <access_token>` به‌صورت خودکار روی همه‌ی درخواست‌ها (اگر توکن ذخیره شده باشد) |
+| زبان و متادیتا | هدرهای `Accept-Language` (مطابق زبان انتخاب‌شده در اپ)، `X-Platform`، `X-App-Version`، `X-App-Build`، `X-Device-Model` و کش شرطی `If-None-Match` (`304 Not Modified`) |
 | پیام‌های خطای JSON | فیلدهای ناشناخته نادیده گرفته می‌شوند (`ignoreUnknownKeys = true`) |
 | فیلدهای null | هم `null` و هم حذف کامل فیلد مجاز است (تقریباً همه‌ی فیلدهای پاسخ مقدار پیش‌فرض دارند؛ استثناها در بخش ۱.۲) |
 | Envelope | **ندارد**؛ بدنه‌ی پاسخ مستقیماً همان مدل است |
@@ -57,17 +58,20 @@
 | ۳ | `POST` | `words/{wordId}/bookmark` | بله | ✅ | `ReviewApi` → افزودن/حذف بوکمارک |
 | ۴ | `GET` | `quiz/session` | بله | ✅ | `QuizApi` → یک راند آزمون (۵ نوع سؤال) |
 | ۵ | `POST` | `quiz/answers` | بله | ✅ | `QuizApi` → گزارش نتیجه‌ی هر سؤال |
-| ۶ | `GET` | `stats/dashboard` | بله | ✅ | `StatsApi` → کل تب آمار |
-| ۷ | `GET` | `learning/catalog` | بله | 🟡 | `LearningRemoteApi` → هاب آموزش و جزئیات بسته |
-| ۸ | `PUT` | `learning/packages/{packageId}/plan` | بله | 🟡 | `LearningRemoteApi` → ذخیره‌ی تنظیمات مطالعه |
-| ۹ | `DELETE` | `learning/packages/{packageId}/plan` | بله | 🟡 | `LearningRemoteApi` → بازگشت به پلن پیشنهادی Learnian |
+| ۵b | `POST` | `quiz/complete` | بله | ✅ | `QuizApi` → ثبت پایان راند آزمون و دریافت امتیاز لورن (Lurn) |
+| ۶ | `GET` | `stats/dashboard` | بله | ✅ | `StatsApi` → کل تب آمار (شامل فعالیت روزانه و آزمون‌های روزانه) |
+| ۷ | `GET` | `learning/catalog` | بله | ✅ | `LearningRemoteApi` → هاب آموزش، پیشرفت واقعی بسته‌ها، دسته‌بندی و سطوح چندگانه CEFR |
+| ۸ | `PUT` | `learning/packages/{packageId}/plan` | بله | ✅ | `LearningRemoteApi` → ذخیره‌ی تنظیمات مطالعه |
+| ۹ | `DELETE` | `learning/packages/{packageId}/plan` | بله | ✅ | `LearningRemoteApi` → غیرفعال کردن بسته |
+| ۹b | `POST` | `learning/packages/{packageId}/plan/reset` | بله | ✅ | `LearningRemoteApi` → بازگردانی سهمیه روزانه بسته به پیش‌فرض (۱۰ واژه) |
 | ۱۰ | `POST` | `auth/refresh` | خیر | ✅ | `SessionRefresher` → تازه‌سازی توکن |
-| ۱۱ | `GET` | `home/dashboard` | بله | ✅ | `HomeRemoteApi` → کل تب خانه |
+| ۱۱ | `GET` | `home/dashboard` | بله | ✅ | `HomeRemoteApi` → کل تب خانه (شامل پیام خوشامد پویا و موجودی لورن) |
 | ۱۲ | `GET` | `users/me` | بله | ✅ | `ProfileRemoteApi` → پروفایل، سطح و پلن فعال |
 | ۱۳ | `PATCH` | `profile/me` | بله | ✅ | `ProfileRemoteApi` → ویرایش نام، نام کاربری، بیو و سطح |
 | ۱۴ | `GET` | `billing/me/referral` | بله | ✅ | `ProfileRemoteApi` → کد معرف و آمار پاداش کاربر |
 | ۱۵ | `POST` | `billing/discounts/redeem` | بله | ✅ | `ProfileRemoteApi` → اعمال کد تخفیف |
 | ۱۶ | `POST` | `billing/referrals/apply` | بله | ✅ | `ProfileRemoteApi` → ثبت کد معرف دوست |
+| ۱۷ | `GET` | `platform/version-check` | خیر | ✅ | `AppVersionApi` → بررسی وضعیت نسخه (به‌روز / آپدیت اختیاری / منسوخ) |
 
 ⚠️ شماره‌های ۷ تا ۹ کد کامل دارند (`LearningRemoteApi`) اما `LearningModule.kt` فعلاً `DemoLearningApi` را bind می‌کند؛ با یک خط تغییر فعال می‌شوند.
 
@@ -328,7 +332,8 @@
 | `vocabulary` | `total_words`، `added_this_week`، `mastered_words`، `mastered_percent` (`int?`، ۰..۱۰۰) |
 | `accuracy` | `answered` (int)، `correct` (int)، `correct_percent` (`int?`، ۰..۱۰۰) |
 | `streak` | `current_days`، `record_days` |
-| `weekly_activity` | `total_reviews`، `total_minutes`، `average_minutes` (`double?`)، `days[]` = `{ day, reviews, minutes }`؛ `day` تاریخ ISO (`YYYY-MM-DD`) و آخرین عضو امروز است |
+| `weekly_activity` | `total_reviews`، `total_words`، `total_quizzes`، `active_days`، `days[]` = `{ day, reviews, words_studied, quizzes, is_active }` (فیلدهای قدیمی `minutes` برای سازگاری حفظ شده‌اند ولی UI فقط تعداد کارکرد را نمایش می‌دهد) |
+| `quiz` | `total_completed`، `completed_today`، `completed_this_week`، `points_earned` (آمار چالش آزمون روزانه از `point_ledger`) |
 | `mastery` | `total_words`، `segments[]` = `{ key, label, count }`؛ `key` ∈ `new`\|`learning`\|`reviewing`\|`mastered` (درصد و ترتیب نمایش در کلاینت محاسبه می‌شود) |
 | `stability` | `stability_days` (`float?`، روز)، `retrievability_percent` (`int?`، ۰..۱۰۰) |
 
@@ -374,9 +379,10 @@
 | --- | --- | --- |
 | `id` | string | مثل `pkg_504_essential` |
 | `title`, `description` | string | متن محتوا (فارسی/انگلیسی) |
-| `category` | string | `general` \| `exams` \| `migration` (هر مقدار دیگر = general) |
-| `cefr_band` | string | `a1_a2` \| `b1` \| `b2` \| `c1_c2` |
-| `level_label`, `audience_label`, `updated_label` | string | متن آماده‌ی نمایش |
+| `category` | string | `general` \| `specialized` \| `exams` \| `migration` (هر مقدار دیگر = general) |
+| `cefr_band` | string | سطح اصلی: `a1_a2` \| `b1` \| `b2` \| `c1_c2` |
+| `cefr_bands` | string[] | تمام سطوحی که بسته پوشش می‌دهد (مثلاً `["a1_a2","b1","b2","c1_c2"]` برای بسته چندسطحی)؛ در کلاینت فیلتر سطوح CEFR روی این لیست کار می‌کند |
+| `level_label` | string | برچسب محاسبه‌شده توسط سرور برای تک‌سطح (`B2`) یا بازه چندسطحی (`B1–B2`، `A1–C2`) |
 | `version` | string | مثل `1.0` |
 | `total_words`, `lesson_count` | int | |
 | `audio_coverage` | int | درصد ۰..۱۰۰ |
@@ -541,12 +547,16 @@
 | فیلد | نوع | توضیح |
 | --- | --- | --- |
 | `user_name` | `string?` | نام نمایشی کاربر؛ `null` تا وقتی تنظیم نشده |
+| `greeting_title` | `string?` | عنوان خوشامد پویا (بومی‌سازی‌شده بر اساس هدر `Accept-Language` و وضعیت فعالیت امروز) |
+| `greeting_subtitle` | `string?` | زیرعنوان انگیزشی پویا متناسب با وضعیت یادگیری کاربر |
 | `level_label` | `string?` | برچسب سطح CEFR، مثل `سطح B1 • Intermediate`؛ `null` تا وقتی انتخاب نشده |
-| `streak_days` | `int` | روزهای زنجیره پیوسته |
+| `streak_days` | `int` | روزهای زنجیره پیوسته (مرور + آزمون) |
 | `reviews_today` | `int` | تعداد مرورهای ثبت‌شده امروز به وقت کاربر |
 | `due_reviews` | `int` | تعداد کارت‌های مروری در نوبت امروز |
 | `new_words_count` | `int` | تعداد واژه‌های جدید آماده یادگیری در صف |
 | `retention_rate` | `int?` | درصد پاسخ‌های Good/Easy (۰..۱۰۰)؛ `null` قبل از اولین پاسخ |
+| `total_points` | `int` | موجودی کل لورن (Lurn) کاربر |
+| `points_today` | `int` | لورن کسب‌شده امروز به وقت کاربر |
 
 ```json
 {

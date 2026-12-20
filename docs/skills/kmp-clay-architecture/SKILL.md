@@ -4,7 +4,7 @@ description: Comprehensive architecture, design system, and clean code guideline
 license: Complete terms in LICENSE.txt
 metadata:
   author: Learnyan Engineering
-  last-updated: '2026-11-17'
+  last-updated: '2026-12-20'
   keywords:
   - kmp
   - compose-multiplatform
@@ -48,16 +48,21 @@ This skill defines the architectural rules, state management standards, UI desig
 ├── androidApp/               # Android platform entry (edge-to-edge, MainActivity)
 ├── iosApp/                   # iOS platform entry (SwiftUI wrapper, ViewController)
 ├── shared/                   # Cross-feature routing, Root App.kt, Koin entrypoint
-├── core-view/                # UI Design System: ClayTheme, Tokens, BaseScreen, Components, Modifiers, Navigation
+├── core-view/                # UI Design System: ClayTheme, Tokens, BaseScreen, Components, Modifiers, Navigation, Shared Drawables & Strings
 ├── core-datastore/           # Key-value storage (UserSettings, DataStore preferences)
-├── core-network/             # Ktor client, HTTP engines, Auth tokens, Base DTOs
+├── core-network/             # Ktor client, HTTP engines, Auth tokens, Accept-Language & X-App-* headers, VersionCheck
 ├── core-database/            # Offline SQLDelight / Room KMP database
+├── core-system/              # Multiplatform system bridges (StudyReminderController, WidgetSnapshotUpdater, Audio/TTS)
 ├── features/
 │   ├── intro/                # Presentation, domain & data for Onboarding Intro flow
-│   ├── auth/                 # Presentation, domain & data for Phone OTP authentication
+│   ├── auth/                 # Presentation, domain & data for Phone OTP & Password authentication
 │   ├── home/                 # Presentation, domain & data for Home dashboard
-│   ├── profile/              # Presentation, domain & data for Profile & Settings
-│   └── review/               # Presentation, domain & data for FSRS Review
+│   ├── learning/             # Presentation, domain & data for Learning hub, categories & multi-level CEFR filtering
+│   ├── review/               # Presentation, domain & data for FSRS active-recall Review & Word Dictionary
+│   ├── quiz/                 # Presentation, domain & data for Daily Vocabulary Quiz & Lurn reward summary
+│   ├── stats/                # Presentation, domain & data for Analytics, Weekly Activity & Daily Quizzes
+│   ├── profile/              # Presentation, domain & data for Profile, Settings, Calendar Reminders & Update Check
+│   └── widget/               # Multiplatform Home-Screen Widgets (shared Compose previews + Android Glance SizeMode.Exact + iOS bridge)
 ```
 
 ### Dependency Rules:
@@ -159,6 +164,11 @@ interface BaseRepository<T> {
   - Normalizing date formats across different server endpoints (e.g. RFC 1123, ISO 8601).
   - Stripping weak ETag prefixes (`W/`) or adjusting timezones before saving to DataStore metadata.
 - **Default Behavior**: Identity function (`value -> value`).
+
+### 4.4. Serialization & Request Headers (`KtorClientWrapper`)
+- **NEVER declare `private companion object` on `@Serializable` DTOs**: Kotlinx Serialization generates `Companion.serializer()` accessors; making `companion object` `private` triggers `IllegalAccessError` on Android DEX when decoded via inline reified helpers in `KtorClientWrapper`. Keep constants top-level `private const val` or on a public/internal companion.
+- **Locale & Build Headers**: Every outgoing request automatically carries `Accept-Language` (resolved from `RequestLanguageProvider`, mirroring the user's in-app language), `X-Platform`, `X-App-Version`, `X-App-Build` (read from real platform `BuildConfig` / `NSBundle`, never hardcoded), and `X-Device-Model`.
+- **Conditional Caching**: `GET` responses store `ETag` and send `If-None-Match`; `304 Not Modified` reuses the cached payload without breaking offline mode.
 
 ---
 
@@ -311,6 +321,8 @@ never own a `NavController`; they expose plain callbacks (`onBackClick`, `onNavi
 - `navigateTo` is idempotent for the route already on top: a double tap never duplicates a screen.
 - Only `App.kt` may call `replaceWith`/`resetTo`; screens call `back()` and nothing else.
 - Tabs are NOT routes: they are pages of the `HorizontalPager` inside `MainAppScreen`.
+- **Tab-preserving back navigation**: `AppNavigator.activeMainTab` (updated via `selectMainTab(tab)`) remembers the active bottom tab across pushed child screens (e.g. Dictionary word details, Package details, Widget gallery), so popping back restores the exact tab the user came from instead of jumping to Home.
+- **TopBar Logo-to-Home**: `ClayTopBar` uses the 3D polymer-clay brand mark (`ic_learnian_logo`) with an `onLogoClick` action that returns the user to the Home tab (`selectMainTab(MainTab.HOME)`), and never displays static placeholder counters or a back slot.
 
 Files: `AppRoute.kt` (destinations + `isX` predicates), `NavController.kt` (stack), `NavHost.kt`
 (`AnimatedNavHost`), `Navigation.kt` (transition matrix), `AppNavigator.kt` (typed API),
@@ -504,6 +516,11 @@ interface BaseFlowUseCase<in Params, out ReturnType> {
   - Applying non-trivial domain calculation or transformation (e.g. FSRS scheduling computations).
 - **DO NOT create artificial UseCases when**:
   - The ViewModel is only performing a simple pass-through fetch from a repository (e.g. fetching a dashboard or profile without extra client business logic). Direct repository calls prevent unnecessary boilerplate.
+
+### 12.1. Home-Screen Widgets (`:features:widget`) & System Bridges (`:core-system`)
+- **Multiplatform-first widgets**: Business logic (`WidgetMood`, `WidgetSnapshot`, `WidgetRepository` implementing `BaseRepository`, `ResolveWidgetDisplayUseCase` implementing `BaseUseCase`) and in-app Compose preview cards (`LearnianWidgetCards`) live in `:features:widget:commonMain`.
+- **Android Glance + 3D Clay Artwork**: Android home-screen widgets use Jetpack Glance with `SizeMode.Exact` (zero XML widget layouts and zero widget assets in `androidApp/src/main/res/`). All 3D polymer-clay mascot & brand assets (`ic_learnian_logo`, `lurn_emblem`, `mascot_mood_{happy,ready,waiting,angry}`) live in `:core-view/src/commonMain/composeResources/drawable/`. Never use raw emojis in widget UI—always render real 3D clay drawables.
+- **Platform Reminders (`:core-system`)**: `StudyReminderController` schedules a rolling 7-day device Calendar event series plus local AlarmManager notifications, updated via `UpdateStudyReminderUseCase` and `ReminderTimeBottomSheet`.
 
 ---
 
