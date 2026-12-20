@@ -2,6 +2,7 @@ package com.learnian.app
 
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -9,10 +10,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -21,6 +24,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -33,6 +38,7 @@ import com.learnian.core.ui.component.sidebar.ClaySidebarItem
 import com.learnian.core.ui.component.topbar.ClayTopBar
 import com.learnian.core.ui.navigation.AppRoute
 import com.learnian.core.ui.navigation.PlatformBackHandler
+import com.learnian.core.ui.theme.AppCorners
 import com.learnian.core.ui.theme.AppTypography
 import com.learnian.core.ui.theme.ClayTheme
 import com.learnian.core.view.resources.Res
@@ -41,7 +47,7 @@ import com.learnian.core.view.resources.amar
 import com.learnian.core.view.resources.app_name
 import com.learnian.core.view.resources.cards
 import com.learnian.core.view.resources.home
-import com.learnian.core.view.resources.ic_learnian_eye_logo
+import com.learnian.core.view.resources.ic_learnian_logo
 import com.learnian.core.view.resources.learn
 import com.learnian.core.view.resources.nav_home
 import com.learnian.core.view.resources.nav_learn
@@ -109,6 +115,7 @@ fun MainAppScreen(
     modifier: Modifier = Modifier,
     initialRoute: AppRoute.MainApp = AppRoute.MainApp.Home,
     isForeground: Boolean = true,
+    onTabChanged: ((AppRoute.MainApp) -> Unit)? = null,
     onNavigateToRoute: ((AppRoute) -> Unit)? = null,
     onCheckUpdate: ((onUpToDate: () -> Unit) -> Unit)? = null,
     onLogout: (() -> Unit)? = null,
@@ -123,7 +130,12 @@ fun MainAppScreen(
     ) { tabs.size }
     val coroutineScope = rememberCoroutineScope()
 
-    // Sync pager if initialRoute changes externally
+    // Keep the navigator's active tab synchronized whenever the user settles on a page.
+    LaunchedEffect(pagerState.settledPage) {
+        onTabChanged?.invoke(tabs[pagerState.settledPage].route)
+    }
+
+    // Sync pager if initialRoute changes externally (e.g. explicit reset to a tab).
     LaunchedEffect(initialRoute) {
         val targetIndex = tabs.indexOfFirst { it.route == initialRoute }
         if ((targetIndex >= 0) && (targetIndex != pagerState.currentPage)) {
@@ -131,18 +143,31 @@ fun MainAppScreen(
         }
     }
 
-    // Back from any secondary tab returns to Home; on Home the system handles back.
-    val homeIndex = remember(tabs) { tabs.indexOfFirst { it.route == AppRoute.MainApp.Home } }
-    PlatformBackHandler(enabled = isForeground && pagerState.currentPage != homeIndex) {
-        coroutineScope.launch {
-            pagerState.animateScrollToPage(
-                page = homeIndex,
-                animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioNoBouncy,
-                    stiffness = Spring.StiffnessMediumLow,
-                ),
-            )
+    val homeIndex = remember(tabs) { tabs.indexOfFirst { it.route == AppRoute.MainApp.Home }.coerceAtLeast(0) }
+    val navigateToHomeTab: () -> Unit = {
+        onTabChanged?.invoke(AppRoute.MainApp.Home)
+        if (pagerState.currentPage != homeIndex) {
+            coroutineScope.launch {
+                pagerState.animateScrollToPage(
+                    page = homeIndex,
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioLowBouncy,
+                        stiffness = Spring.StiffnessMediumLow,
+                    ),
+                )
+            }
         }
+    }
+
+    val openInnerRoute: (AppRoute) -> Unit = { destination ->
+        // Persist the currently selected tab before pushing any inner screen so back returns here.
+        onTabChanged?.invoke(tabs[pagerState.currentPage].route)
+        onNavigateToRoute?.invoke(destination)
+    }
+
+    // Back from any secondary tab returns to Home; on Home the system handles back.
+    PlatformBackHandler(enabled = isForeground && pagerState.currentPage != homeIndex) {
+        navigateToHomeTab()
     }
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
@@ -155,6 +180,7 @@ fun MainAppScreen(
                     flat = isExpanded,
                     showLogo = !isExpanded,
                     title = if (isExpanded) stringResource(tabs[pagerState.currentPage].titleRes) else null,
+                    onLogoClick = navigateToHomeTab,
                     onProfileClick = {
                         val settingsIndex = tabs.indexOf(MainBottomTab.Settings)
                         if (settingsIndex >= 0) {
@@ -201,13 +227,20 @@ fun MainAppScreen(
                         width = 240.dp,
                         header = {
                             Row(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(AppCorners.Medium))
+                                    .clickable(onClick = navigateToHomeTab)
+                                    .padding(horizontal = 4.dp, vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
                                 BaseImage(
-                                    resource = Res.drawable.ic_learnian_eye_logo,
+                                    resource = Res.drawable.ic_learnian_logo,
                                     contentDescription = stringResource(Res.string.topbar_logo_desc),
-                                    modifier = Modifier.size(36.dp),
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .clip(RoundedCornerShape(10.dp)),
                                 )
                                 Text(
                                     text = stringResource(Res.string.app_name),
@@ -267,38 +300,38 @@ fun MainAppScreen(
                                 onNavigateToReview = {
                                     // Start today's review flow: the screen reads
                                     // the server queue and walks the cards.
-                                    onNavigateToRoute?.invoke(AppRoute.WordReview())
+                                    openInnerRoute(AppRoute.WordReview())
                                 },
                                 onNavigateToQuiz = {
-                                    onNavigateToRoute?.invoke(AppRoute.Quiz)
+                                    openInnerRoute(AppRoute.Quiz)
                                 },
                             )
                             MainBottomTab.Services -> LearningScreen(
                                 modifier = Modifier.fillMaxSize(),
                                 contentPadding = contentPadding,
                                 onOpenPackage = { packageId ->
-                                    onNavigateToRoute?.invoke(AppRoute.PackageDetails(packageId))
+                                    openInnerRoute(AppRoute.PackageDetails(packageId))
                                 },
                                 onOpenPackageSettings = { packageId ->
-                                    onNavigateToRoute?.invoke(AppRoute.PackageDetails(packageId))
+                                    openInnerRoute(AppRoute.PackageDetails(packageId))
                                 },
                                 onStartStudy = {
-                                    onNavigateToRoute?.invoke(AppRoute.Quiz)
+                                    openInnerRoute(AppRoute.Quiz)
                                 },
                             )
                             MainBottomTab.Wallet -> ReviewHubScreen(
                                 modifier = Modifier.fillMaxSize(),
                                 contentPadding = contentPadding,
                                 onNavigateToWordDetail = { wordId ->
-                                    onNavigateToRoute?.invoke(AppRoute.WordDetail(wordId))
+                                    openInnerRoute(AppRoute.WordDetail(wordId))
                                 },
                                 onStartReview = { wordId ->
-                                    onNavigateToRoute?.invoke(
+                                    openInnerRoute(
                                         AppRoute.WordReview(wordId = wordId, freeBrowse = true),
                                     )
                                 },
                                 onStartFreeBrowse = {
-                                    onNavigateToRoute?.invoke(
+                                    openInnerRoute(
                                         AppRoute.WordReview(freeBrowse = true),
                                     )
                                 },
@@ -312,6 +345,7 @@ fun MainAppScreen(
                                 contentPadding = contentPadding,
                                 onLoggedOut = { onLogout?.invoke() },
                                 onCheckUpdate = onCheckUpdate,
+                                onOpenWidgets = { openInnerRoute(AppRoute.Widgets) },
                             )
                         }
                         }

@@ -37,6 +37,7 @@ include(":features:review")
 include(":features:quiz")
 include(":features:stats")
 include(":features:learning")
+include(":features:widget")
 include(":shared")
 
 

@@ -12,6 +12,7 @@ kotlin {
 }
 dependencies {
     implementation(project(":core-view"))
+    implementation(project(":core-system"))
     implementation(project(":shared"))
 
     implementation(libs.koin.core)

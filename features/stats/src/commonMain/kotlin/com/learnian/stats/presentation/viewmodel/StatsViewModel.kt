@@ -3,6 +3,9 @@ package com.learnian.stats.presentation.viewmodel
 import androidx.lifecycle.viewModelScope
 import com.learnian.base.BaseViewModel
 import com.learnian.base.UiText
+import com.learnian.core.system.widget.NoOpWidgetSnapshotUpdater
+import com.learnian.core.system.widget.WidgetSnapshotUpdater
+import com.learnian.core.system.widget.WidgetStudySnapshot
 import com.learnian.core.view.resources.Res
 import com.learnian.core.view.resources.stats_error_load
 import com.learnian.stats.domain.usecase.GetStatsDashboardUseCase
@@ -17,6 +20,7 @@ import kotlinx.coroutines.launch
  */
 class StatsViewModel(
     private val getStatsDashboard: GetStatsDashboardUseCase,
+    private val widgetSnapshotUpdater: WidgetSnapshotUpdater = NoOpWidgetSnapshotUpdater,
 ) : BaseViewModel<StatsState, StatsIntent, StatsEffect>(StatsState()) {
 
     init {
@@ -60,6 +64,15 @@ class StatsViewModel(
                             errorMessage = null,
                         )
                     }
+                    widgetSnapshotUpdater.publish(
+                        WidgetStudySnapshot(
+                            streakDays = dashboard.streak.currentDays,
+                            reviewedToday = dashboard.weeklyActivity.days.lastOrNull()?.isActive,
+                            weeklyActiveFlags = dashboard.weeklyActivity.days.map { it.isActive },
+                            weeklyDayCodes = dashboard.weeklyActivity.days.map { it.day.name },
+                            weeklyQuizzes = dashboard.weeklyActivity.totalQuizzes,
+                        ),
+                    )
                 },
                 onFailure = { handleLoadFailure() },
             )

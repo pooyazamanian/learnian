@@ -3,6 +3,9 @@ package com.learnian.home.presentation.viewmodel
 import androidx.lifecycle.viewModelScope
 import com.learnian.base.BaseViewModel
 import com.learnian.base.UiText
+import com.learnian.core.system.widget.NoOpWidgetSnapshotUpdater
+import com.learnian.core.system.widget.WidgetSnapshotUpdater
+import com.learnian.core.system.widget.WidgetStudySnapshot
 import com.learnian.core.view.resources.Res
 import com.learnian.core.view.resources.home_error_load
 import com.learnian.home.domain.usecase.GetHomeDashboardUseCase
@@ -13,6 +16,7 @@ import kotlinx.coroutines.launch
 
 class HomeViewModel(
     private val getHomeDashboardUseCase: GetHomeDashboardUseCase,
+    private val widgetSnapshotUpdater: WidgetSnapshotUpdater = NoOpWidgetSnapshotUpdater,
 ) : BaseViewModel<HomeState, HomeIntent, HomeEffect>(
     initialState = HomeState(),
 ) {
@@ -60,6 +64,14 @@ class HomeViewModel(
                             errorMessage = null,
                         )
                     }
+                    widgetSnapshotUpdater.publish(
+                        WidgetStudySnapshot(
+                            streakDays = dashboard.streakDays,
+                            totalLurn = dashboard.totalPoints,
+                            dueCards = dashboard.totalReadyCards,
+                            reviewedToday = dashboard.reviewsToday > 0 || dashboard.pointsToday > 0,
+                        ),
+                    )
                 },
                 onFailure = {
 

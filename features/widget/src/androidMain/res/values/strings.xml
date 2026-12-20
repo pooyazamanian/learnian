@@ -1,0 +1,4 @@
+<resources>
+    <string name="learnian_widget_mascot_label">Learnian Companion</string>
+    <string name="learnian_widget_weekly_label">Learnian Weekly Streak</string>
+</resources>

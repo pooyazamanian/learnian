@@ -57,6 +57,7 @@ import com.learnian.quiz.presentation.ui.QuizScreen
 import com.learnian.review.presentation.ui.WordDetailScreen
 import com.learnian.review.presentation.ui.WordReviewScreen
 import com.learnian.splash.presentation.ui.SplashScreen
+import com.learnian.widget.presentation.ui.WidgetGalleryScreen
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -213,6 +214,12 @@ fun App() {
                             )
                         }
 
+                        is AppRoute.Widgets -> {
+                            WidgetGalleryScreen(
+                                onBackClick = { navigator.back() },
+                            )
+                        }
+
                         is AppRoute.MainApp -> {
                             // Root Pull-To-Refresh animation structure active across all app sections
                             var isRefreshing by remember { mutableStateOf(false) }
@@ -229,10 +236,14 @@ fun App() {
                                 },
                                 modifier = Modifier.fillMaxSize(),
                             ) {
+                                val restoredTab = remember(route) { navigator.activeMainTab }
                                 MainAppScreen(
-                                    initialRoute = route,
+                                    initialRoute = restoredTab,
                                     // Disabled while a pushed screen is entering on top.
                                     isForeground = currentRoute.isMainApp,
+                                    onTabChanged = { tab ->
+                                        navigator.selectMainTab(tab)
+                                    },
                                     onNavigateToRoute = { destination ->
                                         navigator.navigateTo(destination)
                                     },

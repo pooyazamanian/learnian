@@ -59,6 +59,7 @@ kotlin {
             implementation(project(":features:quiz"))
             implementation(project(":features:stats"))
             implementation(project(":features:learning"))
+            implementation(project(":features:widget"))
             implementation(libs.ktor.client.core)
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
