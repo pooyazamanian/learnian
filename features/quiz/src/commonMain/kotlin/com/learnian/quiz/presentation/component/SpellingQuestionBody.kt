@@ -8,16 +8,21 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.learnian.core.ui.component.button.ClayIconButton
 import com.learnian.core.ui.component.card.ClayCard
@@ -72,37 +77,44 @@ fun SpellingQuestionBody(
 
         QuizMeaningCard(word = question.word)
 
-        Row(
-            modifier = Modifier
-                .horizontalScroll(rememberScrollState())
-                .padding(vertical = Spacing.Tiny),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.Small),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            letters.forEachIndexed { index, letter ->
-                val typedLetter = typedByIndex[index]
-                val isRevealed = index in body.revealedIndices
-                val slotColor = when {
-                    typedLetter != null -> ClayTheme.colors.primaryContainer
-                    isRevealed -> ClayTheme.colors.surface
-                    else -> ClayTheme.colors.surfaceSunken
-                }
+        // English spelling slots must always read Left-to-Right even inside an RTL Persian UI.
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(vertical = Spacing.Tiny),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.Small, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                letters.forEachIndexed { index, letter ->
+                    val typedLetter = typedByIndex[index]
+                    val isRevealed = index in body.revealedIndices
+                    val slotColor = when {
+                        typedLetter != null -> ClayTheme.colors.primaryContainer
+                        isRevealed -> ClayTheme.colors.surface
+                        else -> ClayTheme.colors.surfaceSunken
+                    }
 
-                Box(
-                    modifier = Modifier
-                        .size(width = 32.dp, height = 44.dp)
-                        .background(slotColor, RoundedCornerShape(AppCorners.Small)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = typedLetter ?: letter.takeIf { isRevealed }?.toString().orEmpty(),
-                        style = AppTypography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-                        color = if (typedLetter != null) {
-                            ClayTheme.colors.primary
-                        } else {
-                            ClayTheme.colors.textPrimary
-                        },
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(width = 32.dp, height = 44.dp)
+                            .background(slotColor, RoundedCornerShape(AppCorners.Small)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = typedLetter ?: letter.takeIf { isRevealed }?.toString().orEmpty(),
+                            style = AppTypography.titleMedium.copy(
+                                fontWeight = FontWeight.ExtraBold,
+                                textDirection = TextDirection.Ltr,
+                            ),
+                            color = if (typedLetter != null) {
+                                ClayTheme.colors.primary
+                            } else {
+                                ClayTheme.colors.textPrimary
+                            },
+                        )
+                    }
                 }
             }
         }
@@ -128,7 +140,7 @@ fun SpellingQuestionBody(
             if (question.word.phonetic.isNotBlank()) {
                 Text(
                     text = question.word.phonetic,
-                    style = AppTypography.labelSmall,
+                    style = AppTypography.labelSmall.copy(textDirection = TextDirection.Ltr),
                     color = ClayTheme.colors.textSecondary,
                 )
             }
@@ -149,15 +161,21 @@ fun SpellingQuestionBody(
             color = ClayTheme.colors.textSecondary,
         )
 
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.Small)) {
-            body.letterBank.chunked(LETTERS_PER_ROW).forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Small)) {
-                    row.forEach { letter ->
-                        LetterKey(
-                            letter = letter,
-                            enabled = !isAnswerChecked && !isComplete,
-                            onClick = { onAppendLetter(letter) },
-                        )
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(Spacing.Small),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                body.letterBank.chunked(LETTERS_PER_ROW).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Small)) {
+                        row.forEach { letter ->
+                            LetterKey(
+                                letter = letter,
+                                enabled = !isAnswerChecked && !isComplete,
+                                onClick = { onAppendLetter(letter) },
+                            )
+                        }
                     }
                 }
             }

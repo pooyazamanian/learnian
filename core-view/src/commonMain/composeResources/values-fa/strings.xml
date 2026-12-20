@@ -400,6 +400,7 @@
     <string name="quiz_next_question">تایید و رفتن به سوال بعد</string>
     <string name="quiz_finish">پایان آزمون</string>
     <string name="quiz_error_load">بارگذاری آزمون ممکن نشد. دوباره تلاش کن.</string>
+    <string name="quiz_empty">هنوز واژه‌ای در برنامه یادگیری شما نیست. ابتدا یک بسته واژگان را فعال کنید.</string>
     <string name="quiz_error_submit">ثبت پاسخ ممکن نشد. دوباره تلاش کن.</string>
     <string name="quiz_answer_recorded">پاسخ ثبت شد</string>
     <string name="quiz_audio_icon_desc">پخش تلفظ</string>

@@ -400,6 +400,7 @@
     <string name="quiz_next_question">Confirm and go to the next question</string>
     <string name="quiz_finish">Finish quiz</string>
     <string name="quiz_error_load">Couldn't load the quiz. Please try again.</string>
+    <string name="quiz_empty">No words in your study plan yet. Activate a word pack first.</string>
     <string name="quiz_error_submit">Couldn't submit the answer. Please try again.</string>
     <string name="quiz_answer_recorded">Answer recorded</string>
     <string name="quiz_audio_icon_desc">Play pronunciation</string>

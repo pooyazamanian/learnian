@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import com.learnian.core.ui.component.card.ClayCard
 import com.learnian.core.ui.component.icon.BaseIcon
@@ -117,7 +118,8 @@ fun QuizInfoCard(
                 if (body.isNotBlank()) {
                     Text(
                         text = body,
-                        style = AppTypography.bodySmall,
+                        modifier = Modifier.fillMaxWidth(),
+                        style = AppTypography.bodySmall.copy(textDirection = TextDirection.Content),
                         color = ClayTheme.colors.textSecondary,
                     )
                 }

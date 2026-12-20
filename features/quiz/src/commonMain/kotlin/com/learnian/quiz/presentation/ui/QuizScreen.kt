@@ -121,7 +121,6 @@ fun QuizScreen(
                         totalCount = state.totalCount,
                         streakDays = state.session?.streakDays ?: 0,
                         progress = state.progress,
-                        activeType = question.type,
                         onBackClick = { viewModel.dispatch(QuizIntent.NavigateBack) },
                     )
 

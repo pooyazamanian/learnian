@@ -4,6 +4,7 @@ import com.learnian.base.BaseViewModel
 import com.learnian.base.UiText
 import com.learnian.core.ui.component.toast.ClayToastType
 import com.learnian.core.view.resources.Res
+import com.learnian.core.view.resources.quiz_empty
 import com.learnian.core.view.resources.quiz_error_load
 import com.learnian.core.view.resources.quiz_error_submit
 import com.learnian.quiz.domain.model.QuizAnswer
@@ -55,19 +56,30 @@ class QuizViewModel(
         launchWithHandler {
             getQuizSession().fold(
                 onSuccess = { session ->
-                    updateState {
-                        copy(
-                            isLoading = false,
-                            data = session,
-                            cachedData = session,
-                            errorMessage = null,
-                            currentIndex = session.resolvedIndex,
-                            selectedOptionId = null,
-                            typedLetters = emptyList(),
-                            isAnswerChecked = false,
-                            isAnswerCorrect = null,
-                            correctAnswer = null,
+                    if (session.questions.isEmpty()) {
+                        updateState { copy(isLoading = false) }
+                        sendEffect(
+                            QuizEffect.ShowToast(
+                                message = UiText.Resource(Res.string.quiz_empty),
+                                type = ClayToastType.Info,
+                            ),
                         )
+                        sendEffect(QuizEffect.NavigateBack)
+                    } else {
+                        updateState {
+                            copy(
+                                isLoading = false,
+                                data = session,
+                                cachedData = session,
+                                errorMessage = null,
+                                currentIndex = session.resolvedIndex,
+                                selectedOptionId = null,
+                                typedLetters = emptyList(),
+                                isAnswerChecked = false,
+                                isAnswerCorrect = null,
+                                correctAnswer = null,
+                            )
+                        }
                     }
                 },
                 onFailure = {

@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import com.learnian.core.ui.component.card.ClayCard
 import com.learnian.core.ui.component.icon.BaseIcon
@@ -93,14 +94,18 @@ fun QuizOptionRow(
             ) {
                 Text(
                     text = option.text,
-                    style = AppTypography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    modifier = Modifier.fillMaxWidth(),
+                    style = AppTypography.titleMedium.copy(
+                        fontWeight = FontWeight.Bold,
+                        textDirection = TextDirection.Content,
+                    ),
                     color = contentColor,
                 )
 
                 option.metadataLine()?.let { metadata ->
                     Text(
                         text = metadata,
-                        style = AppTypography.labelSmall,
+                        style = AppTypography.labelSmall.copy(textDirection = TextDirection.Content),
                         color = contentColor.copy(alpha = 0.75f),
                     )
                 }

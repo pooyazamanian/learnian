@@ -2,16 +2,21 @@ package com.learnian.quiz.presentation.component
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.LayoutDirection
 import com.learnian.core.ui.component.card.ClayCard
 import com.learnian.core.ui.component.chip.ClayStatusChip
 import com.learnian.core.ui.theme.AppPaddings
@@ -111,7 +116,7 @@ private fun BlankSentenceCard(
     }
 
     ClayCard(
-        modifier = Modifier,
+        modifier = Modifier.fillMaxWidth(),
         padding = AppPaddings.CardPaddingComfortable,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.Small)) {
@@ -122,11 +127,14 @@ private fun BlankSentenceCard(
                 )
             }
 
-            Text(
-                text = highlighted,
-                style = AppTypography.bodyLarge,
-                color = ClayTheme.colors.textPrimary,
-            )
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                Text(
+                    text = highlighted,
+                    modifier = Modifier.fillMaxWidth(),
+                    style = AppTypography.bodyLarge.copy(textDirection = TextDirection.Ltr),
+                    color = ClayTheme.colors.textPrimary,
+                )
+            }
 
             if (translation.isNotBlank()) {
                 Text(

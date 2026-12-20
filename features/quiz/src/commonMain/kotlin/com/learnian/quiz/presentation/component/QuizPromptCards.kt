@@ -7,15 +7,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.learnian.core.ui.component.button.ClayIconButton
 import com.learnian.core.ui.component.card.ClayCard
@@ -87,14 +91,17 @@ fun QuizWordCard(
 
             Text(
                 text = word.term,
-                style = AppTypography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
+                style = AppTypography.headlineSmall.copy(
+                    fontWeight = FontWeight.ExtraBold,
+                    textDirection = TextDirection.Ltr,
+                ),
                 color = ClayTheme.colors.textPrimary,
             )
 
             if (word.phonetic.isNotBlank()) {
                 Text(
                     text = word.phonetic,
-                    style = AppTypography.bodyMedium,
+                    style = AppTypography.bodyMedium.copy(textDirection = TextDirection.Ltr),
                     color = ClayTheme.colors.textSecondary,
                 )
             }
@@ -154,7 +161,8 @@ fun QuizMeaningCard(
             if (word.definition.isNotBlank()) {
                 Text(
                     text = word.definition,
-                    style = AppTypography.bodySmall,
+                    modifier = Modifier.fillMaxWidth(),
+                    style = AppTypography.bodySmall.copy(textDirection = TextDirection.Content),
                     color = ClayTheme.colors.textSecondary,
                 )
             }
@@ -203,11 +211,14 @@ fun QuizContextCard(
                 )
             }
 
-            Text(
-                text = highlighted,
-                style = AppTypography.bodyMedium,
-                color = ClayTheme.colors.textPrimary,
-            )
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                Text(
+                    text = highlighted,
+                    modifier = Modifier.fillMaxWidth(),
+                    style = AppTypography.bodyMedium.copy(textDirection = TextDirection.Ltr),
+                    color = ClayTheme.colors.textPrimary,
+                )
+            }
 
             if (translation.isNotBlank()) {
                 Text(
