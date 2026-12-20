@@ -7,9 +7,12 @@ import com.learnian.core.network.auth.TokenRefresher
 import com.learnian.core.network.auth.TokenStorage
 import com.learnian.core.network.config.AppConfig
 import com.learnian.core.network.util.BuildInfo
+import com.learnian.core.network.util.RequestLanguageProvider
+import com.learnian.core.network.util.currentDeviceLanguage
 import com.learnian.core.network.util.currentDeviceModel
 import com.learnian.core.network.util.currentPlatformName
 import io.ktor.client.request.header
+import io.ktor.http.HttpHeaders
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.auth.Auth
@@ -27,6 +30,7 @@ class HttpClientFactory(
     private val tokenStorage: TokenStorage,
     private val tokenRefresher: TokenRefresher? = null,
     private val buildInfo: BuildInfo? = null,
+    private val languageProvider: RequestLanguageProvider? = null,
 ) {
     fun create(): HttpClient = build(attachesToken = true)
 
@@ -41,6 +45,10 @@ class HttpClientFactory(
         return HttpClient {
             defaultRequest {
                 url(AppConfig.currentBaseUrl)
+                header(
+                    HttpHeaders.AcceptLanguage,
+                    languageProvider?.currentLanguage() ?: currentDeviceLanguage(),
+                )
                 header("X-Platform", currentPlatformName())
                 header("X-Device-Model", currentDeviceModel())
                 buildInfo?.let {

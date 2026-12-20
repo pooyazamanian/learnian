@@ -20,4 +20,6 @@ data class HomeDashboardDto(
     @SerialName("retention_rate") val retentionRate: Int? = null,
     @SerialName("total_points") val totalPoints: Int = 0,
     @SerialName("points_today") val pointsToday: Int = 0,
+    @SerialName("greeting_title") val greetingTitle: String? = null,
+    @SerialName("greeting_subtitle") val greetingSubtitle: String? = null,
 )

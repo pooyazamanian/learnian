@@ -22,6 +22,7 @@ import kotlinx.serialization.json.Json
 class KtorClientWrapper(
     val client: HttpClient,
     @PublishedApi internal val cacheStore: HttpCacheStore = InMemoryHttpCacheStore(),
+    @PublishedApi internal val languageProvider: RequestLanguageProvider? = null,
 ) {
 
     @PublishedApi
@@ -37,11 +38,13 @@ class KtorClientWrapper(
 
     @PublishedApi
     internal fun buildCacheKey(urlString: String, params: Map<String, Any?>): String {
+        val lang = languageProvider?.currentLanguage() ?: currentDeviceLanguage()
         val query = params.entries
             .filter { it.value != null }
             .sortedBy { it.key }
             .joinToString("&") { "${it.key}=${it.value}" }
-        return if (query.isEmpty()) urlString else "$urlString?$query"
+        val base = if (query.isEmpty()) urlString else "$urlString?$query"
+        return "[$lang] $base"
     }
 
     suspend inline fun <reified T> get(

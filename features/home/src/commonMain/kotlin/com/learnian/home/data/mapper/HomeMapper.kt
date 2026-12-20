@@ -17,4 +17,6 @@ fun HomeDashboardDto.toDomain(): HomeDashboard = HomeDashboard(
     retentionRate = retentionRate?.coerceIn(0, 100),
     totalPoints = totalPoints.coerceAtLeast(0),
     pointsToday = pointsToday.coerceAtLeast(0),
+    greetingTitle = greetingTitle?.takeIf { it.isNotBlank() },
+    greetingSubtitle = greetingSubtitle?.takeIf { it.isNotBlank() },
 )

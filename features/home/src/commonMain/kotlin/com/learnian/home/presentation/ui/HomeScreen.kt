@@ -124,6 +124,8 @@ fun HomeScreen(
                 levelLabel = dashboard.levelLabel,
                 totalPoints = dashboard.totalPoints,
                 pointsToday = dashboard.pointsToday,
+                greetingTitle = dashboard.greetingTitle,
+                greetingSubtitle = dashboard.greetingSubtitle,
                 modifier = Modifier.fillMaxWidth(),
             )
 

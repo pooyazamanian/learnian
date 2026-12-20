@@ -6,6 +6,7 @@ import com.learnian.core.network.auth.TokenStorageImpl
 import com.learnian.core.network.util.HttpCacheStore
 import com.learnian.core.network.util.InMemoryHttpCacheStore
 import com.learnian.core.network.util.KtorClientWrapper
+import com.learnian.core.network.util.RequestLanguageProvider
 import com.learnian.core.network.util.platformNetworkModule
 import com.learnian.core.network.version.AppVersionApi
 import kotlinx.serialization.json.Json
@@ -28,22 +29,36 @@ val coreNetworkModule = module {
     }
     single<TokenStorage> { TokenStorageImpl(settingsRepository = get(), json = get()) }
     single<HttpCacheStore> { InMemoryHttpCacheStore() }
+    single { RequestLanguageProvider(settings = get()) }
 
     single {
         HttpClientFactory(
             tokenStorage = get(),
             tokenRefresher = getOrNull(),
             buildInfo = getOrNull(),
+            languageProvider = get(),
         ).create()
     }
     single(UnauthenticatedClient) {
         HttpClientFactory(
             tokenStorage = get(),
             buildInfo = getOrNull(),
+            languageProvider = get(),
         ).createUnauthenticated()
     }
 
-    single { KtorClientWrapper(client = get(), cacheStore = get()) }
-    single(UnauthenticatedClient) { KtorClientWrapper(client = get(UnauthenticatedClient)) }
+    single {
+        KtorClientWrapper(
+            client = get(),
+            cacheStore = get(),
+            languageProvider = get(),
+        )
+    }
+    single(UnauthenticatedClient) {
+        KtorClientWrapper(
+            client = get(UnauthenticatedClient),
+            languageProvider = get(),
+        )
+    }
     single { AppVersionApi(client = get(UnauthenticatedClient), buildInfo = get()) }
 }

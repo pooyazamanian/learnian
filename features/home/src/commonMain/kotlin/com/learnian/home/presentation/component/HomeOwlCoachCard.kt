@@ -48,6 +48,13 @@ import com.learnian.core.ui.theme.AppPaddings
 import com.learnian.core.ui.theme.AppTypography
 import com.learnian.core.ui.theme.ClayTheme
 import com.learnian.core.view.resources.Res
+import com.learnian.core.view.resources.home_owl_caught_up
+import com.learnian.core.view.resources.home_owl_due_highlight
+import com.learnian.core.view.resources.home_owl_due_prefix
+import com.learnian.core.view.resources.home_owl_due_suffix
+import com.learnian.core.view.resources.home_owl_new_highlight
+import com.learnian.core.view.resources.home_owl_new_prefix
+import com.learnian.core.view.resources.home_owl_new_suffix
 import com.learnian.core.view.resources.home_owl_retention_label
 import com.learnian.core.view.resources.home_owl_title
 import com.learnian.core.view.resources.owl
@@ -161,8 +168,7 @@ fun HomeOwlCoachCard(
                             modifier = Modifier.fillMaxSize(),
                             verticalArrangement = Arrangement.SpaceBetween,
                         ) {
-                            val speechText = buildCoachSpeech(
-                                isPersian = currentDirection == LayoutDirection.Rtl,
+                            val speechText = rememberCoachSpeech(
                                 dueCount = dueCount,
                                 newWordsCount = newWordsCount,
                                 highlightStyle = SpanStyle(
@@ -190,6 +196,14 @@ fun HomeOwlCoachCard(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                 ) {
+                                    Text(
+                                    text = stringResource(Res.string.home_owl_retention_label),
+                                    style = AppTypography.bodySmall.copy(
+                                        fontWeight = FontWeight.Medium,
+                                        fontSize = 11.5.sp,
+                                    ),
+                                    color = ClayTheme.colors.textSecondary,
+                                )
                                     ClayStatusChip(
                                         text = "$retentionRate%",
                                         style = ClayChipStyle.Resting,
@@ -198,14 +212,7 @@ fun HomeOwlCoachCard(
                                         borderColor = ClayTheme.colors.secondary.copy(alpha = 0.25f),
                                     )
 
-                                    Text(
-                                        text = stringResource(Res.string.home_owl_retention_label),
-                                        style = AppTypography.bodySmall.copy(
-                                            fontWeight = FontWeight.Medium,
-                                            fontSize = 11.5.sp,
-                                        ),
-                                        color = ClayTheme.colors.textSecondary,
-                                    )
+
                                 }
                             }
                         }
@@ -263,47 +270,33 @@ fun HomeOwlCoachCard(
     }
 }
 
-private fun buildCoachSpeech(
-    isPersian: Boolean,
+@Composable
+private fun rememberCoachSpeech(
     dueCount: Int,
     newWordsCount: Int,
     highlightStyle: SpanStyle,
-): AnnotatedString = buildAnnotatedString {
-    if (isPersian) {
-        when {
-            dueCount > 0 -> {
-                append("«امروز ")
-                withStyle(highlightStyle) { append("$dueCount لغت") }
-                append(" در نوبت مرور داری! همین حالا مرور رو شروع کن تا در حافظه تثبیت بشن»")
-            }
-
-            newWordsCount > 0 -> {
-                append("«مرورهای امروزت انجام شده! ")
-                withStyle(highlightStyle) { append("$newWordsCount واژه جدید") }
-                append(" آماده یادگیری داری»")
-            }
-
-            else -> {
-                append("«همه مرورها و واژه‌های امروزت انجام شده! برای شروع بسته جدید، به تب آموزش سر بزن»")
-            }
-        }
-    } else {
-        when {
-            dueCount > 0 -> {
-                append("Today you have ")
-                withStyle(highlightStyle) { append("$dueCount words") }
-                append(" due for review! Start now to keep them fresh in memory.")
-            }
-
-            newWordsCount > 0 -> {
-                append("All due reviews are done! You have ")
-                withStyle(highlightStyle) { append("$newWordsCount new words") }
-                append(" ready to learn.")
-            }
-
-            else -> {
-                append("You're all caught up for today! Activate a word pack to learn more.")
-            }
+): AnnotatedString = when {
+    dueCount > 0 -> {
+        val prefix = stringResource(Res.string.home_owl_due_prefix)
+        val highlight = stringResource(Res.string.home_owl_due_highlight, dueCount)
+        val suffix = stringResource(Res.string.home_owl_due_suffix)
+        buildAnnotatedString {
+            append(prefix)
+            withStyle(highlightStyle) { append(highlight) }
+            append(suffix)
         }
     }
+
+    newWordsCount > 0 -> {
+        val prefix = stringResource(Res.string.home_owl_new_prefix)
+        val highlight = stringResource(Res.string.home_owl_new_highlight, newWordsCount)
+        val suffix = stringResource(Res.string.home_owl_new_suffix)
+        buildAnnotatedString {
+            append(prefix)
+            withStyle(highlightStyle) { append(highlight) }
+            append(suffix)
+        }
+    }
+
+    else -> AnnotatedString(stringResource(Res.string.home_owl_caught_up))
 }

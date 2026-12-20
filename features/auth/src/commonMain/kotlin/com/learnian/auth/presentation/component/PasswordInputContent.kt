@@ -29,6 +29,8 @@ import com.learnian.core.ui.theme.AppTypography
 import com.learnian.core.ui.theme.ClayTheme
 import com.learnian.core.ui.theme.Spacing
 import com.learnian.core.view.resources.Res
+import com.learnian.core.view.resources.auth_back
+import com.learnian.core.view.resources.auth_checking
 import com.learnian.core.view.resources.auth_password_subtitle
 import com.learnian.core.view.resources.auth_password_title
 import com.learnian.core.view.resources.btn_login
@@ -66,12 +68,12 @@ fun PasswordInputContent(
         ) {
             BaseIcon(
                 resource = Res.drawable.ic_chevron_right,
-                contentDescription = "بازگشت",
+                contentDescription = stringResource(Res.string.auth_back),
                 tint = ClayTheme.colors.primary,
                 modifier = Modifier.size(24.dp),
             )
             Text(
-                text = "بازگشت",
+                text = stringResource(Res.string.auth_back),
                 style = AppTypography.labelLarge,
                 color = ClayTheme.colors.primary,
             )
@@ -113,7 +115,7 @@ fun PasswordInputContent(
                 .height(54.dp),
         ) {
             Text(
-                text = if (isLoading) "در حال بررسی..." else stringResource(Res.string.btn_login),
+                text = stringResource(if (isLoading) Res.string.auth_checking else Res.string.btn_login),
                 style = AppTypography.titleMedium.copy(
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp,

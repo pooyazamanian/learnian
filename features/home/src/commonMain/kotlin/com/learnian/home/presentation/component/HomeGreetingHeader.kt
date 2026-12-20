@@ -59,6 +59,8 @@ fun HomeGreetingHeader(
     levelLabel: String? = null,
     totalPoints: Int = 0,
     pointsToday: Int = 0,
+    greetingTitle: String? = null,
+    greetingSubtitle: String? = null,
     onStreakClick: (() -> Unit)? = null,
     onAvatarClick: (() -> Unit)? = null,
 ) {
@@ -134,12 +136,17 @@ fun HomeGreetingHeader(
                 Column(
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    Text(
-                        text = if (cleanName != null) {
+                    val resolvedTitle = greetingTitle?.takeIf { it.isNotBlank() }
+                        ?: if (cleanName != null) {
                             stringResource(Res.string.home_greeting_format, cleanName)
                         } else {
                             stringResource(Res.string.home_greeting_welcome)
-                        },
+                        }
+                    val resolvedSubtitle = greetingSubtitle?.takeIf { it.isNotBlank() }
+                        ?: stringResource(Res.string.home_greeting_subtitle)
+
+                    Text(
+                        text = resolvedTitle,
                         style = AppTypography.titleLarge.copy(
                             fontWeight = FontWeight.Black,
                             fontSize = 18.sp,
@@ -150,13 +157,13 @@ fun HomeGreetingHeader(
                     )
 
                     Text(
-                        text = stringResource(Res.string.home_greeting_subtitle),
+                        text = resolvedSubtitle,
                         style = AppTypography.bodySmall.copy(
                             fontWeight = FontWeight.Medium,
                             fontSize = 12.sp,
                         ),
                         color = ClayTheme.colors.textSecondary,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
