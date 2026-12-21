@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "729269217765",
+    "project_id": "lurnian-32a0f",
+    "storage_bucket": "lurnian-32a0f.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:729269217765:android:e3d6dc9a910467323f270c",
+        "android_client_info": {
+          "package_name": "com.lurnian.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDJnL7CuRqHFwbCGhfQDi_vAKhzsaN9sf4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

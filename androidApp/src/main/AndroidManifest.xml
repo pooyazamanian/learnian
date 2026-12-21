@@ -28,6 +28,11 @@
             </intent-filter>
         </activity>
 
+        <!-- Disable automatic Activity-based screen tracking so Compose screens are reported properly -->
+        <meta-data
+            android:name="google_analytics_automatic_screen_reporting_enabled"
+            android:value="false" />
+
         <!-- Daily study reminder local notification receiver -->
         <receiver
             android:name="com.learnian.core.system.reminder.StudyReminderReceiver"

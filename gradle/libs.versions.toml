@@ -27,6 +27,9 @@ kotlin-wrappers = "2026.9.2"
 core = "1.7.0"
 maplibre-sdk = "13.6.1"
 ramani-maps = "0.5.1"
+firebase-bom = "35.3.0"
+google-services = "4.6.0"
+firebase-crashlytics-gradle = "3.0.8"
 
 [libraries]
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
@@ -93,6 +96,11 @@ maplibre-android-sdk = { module = "org.maplibre.gl:android-sdk", version.ref = "
 ramani-maplibre = { module = "org.ramani-maps:ramani-maplibre", version = "0.9.2" }
 play-services-location = { module = "com.google.android.gms:play-services-location", version = "21.4.0" }
 
+# Firebase
+firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebase-bom" }
+firebase-analytics = { module = "com.google.firebase:firebase-analytics" }
+firebase-crashlytics = { module = "com.google.firebase:firebase-crashlytics" }
+
 [plugins]
 androidApplication = { id = "com.android.application", version.ref = "agp" }
 androidMultiplatformLibrary = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
@@ -102,3 +110,5 @@ kotlinMultiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref =
 sqldelight = { id = "app.cash.sqldelight", version.ref = "sqldelight" }
 kotlinSerialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 androidLint = { id = "com.android.lint", version.ref = "agp" }
+googleServices = { id = "com.google.gms.google-services", version.ref = "google-services" }
+firebaseCrashlytics = { id = "com.google.firebase.crashlytics", version.ref = "firebase-crashlytics-gradle" }

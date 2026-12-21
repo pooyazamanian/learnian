@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import com.learnian.app.analytics.ScreenTracker
 import com.learnian.app.di.initKoin
 import com.learnian.app.viewmodel.AppThemeViewModel
 import com.learnian.auth.domain.repository.AuthRepository
@@ -115,6 +116,8 @@ fun App() {
         // The notice belongs to the auth funnel: clear it as soon as the user is signed in again.
         LaunchedEffect(currentRoute) {
             if (!currentRoute.isAuth) sessionExpired = false
+            val screenName = currentRoute::class.simpleName ?: "Unknown"
+            ScreenTracker.logScreen(screenName, screenName)
         }
 
         AppPlatformTheme(userSettings = userSettings) {
