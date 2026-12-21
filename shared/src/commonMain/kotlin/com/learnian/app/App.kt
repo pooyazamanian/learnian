@@ -29,10 +29,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import com.learnian.app.analytics.ScreenTracker
 import com.learnian.app.di.initKoin
+import com.learnian.app.notification.PushTokenBridge
 import com.learnian.app.viewmodel.AppThemeViewModel
 import com.learnian.auth.domain.repository.AuthRepository
 import com.learnian.auth.domain.usecase.RestoreSessionUseCase
 import com.learnian.auth.presentation.ui.AuthScreen
+import com.learnian.core.network.notification.PushNotificationManager
 import com.learnian.core.network.util.KtorClientWrapper
 import com.learnian.core.network.version.AppVersionApi
 import com.learnian.core.network.version.VersionCheckDto
@@ -113,6 +115,17 @@ fun App() {
                 }
             },
         )
+        // Verify & sync the device's FCM token with the backend whenever the user is signed in.
+        val pushToken by PushTokenBridge.token.collectAsState()
+        val isSignedInRoute = !currentRoute.isSplash && !currentRoute.isIntro && !currentRoute.isAuth
+        LaunchedEffect(isSignedInRoute, pushToken) {
+            if (isSignedInRoute) {
+                runCatching {
+                    KoinPlatform.getKoin().get<PushNotificationManager>().verifyAndSyncWithServer()
+                }
+            }
+        }
+
         // The notice belongs to the auth funnel: clear it as soon as the user is signed in again.
         LaunchedEffect(currentRoute) {
             if (!currentRoute.isAuth) sessionExpired = false
@@ -255,9 +268,12 @@ fun App() {
                                     },
                                     onLogout = {
                                         appScope.launch {
-                                            val authRepository: AuthRepository =
-                                                KoinPlatform.getKoin().get()
-                                            runCatching { KoinPlatform.getKoin().get<KtorClientWrapper>().clearCache() }
+                                            val koin = KoinPlatform.getKoin()
+                                            runCatching {
+                                                koin.get<PushNotificationManager>().onLogout()
+                                            }
+                                            val authRepository: AuthRepository = koin.get()
+                                            runCatching { koin.get<KtorClientWrapper>().clearCache() }
                                             runCatching { authRepository.logout() }
                                             navigator.toAuthRoot()
                                         }

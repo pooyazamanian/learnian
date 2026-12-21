@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.learnian.core.system.app.rememberAppVersionInfo
+import com.learnian.core.system.notification.rememberPushPermissionController
 import com.learnian.core.system.reminder.CalendarSyncOutcome
 import com.learnian.core.system.reminder.StudyReminderStatus
 import com.learnian.core.system.reminder.rememberStudyReminderController
@@ -49,6 +50,7 @@ import com.learnian.core.view.resources.profile_calendar_permission_denied
 import com.learnian.core.view.resources.profile_calendar_sync_error
 import com.learnian.core.view.resources.profile_calendar_synced_toast
 import com.learnian.core.view.resources.profile_learning_settings_title
+import com.learnian.core.view.resources.profile_push_permission_denied_toast
 import com.learnian.core.view.resources.profile_reminder_saved_toast
 import com.learnian.core.view.resources.profile_support_info
 import com.learnian.core.view.resources.settings_appearance
@@ -101,9 +103,18 @@ fun ProfileScreen(
     val calendarDeniedMsg = stringResource(Res.string.profile_calendar_permission_denied)
     val calendarErrorMsg = stringResource(Res.string.profile_calendar_sync_error)
     val reminderSavedMsg = stringResource(Res.string.profile_reminder_saved_toast)
+    val pushPermissionDeniedMsg = stringResource(Res.string.profile_push_permission_denied_toast)
 
     var reminderStatus by remember { mutableStateOf(StudyReminderStatus()) }
     var pendingPostGrantSync by remember { mutableStateOf(false) }
+
+    val pushPermissionController = rememberPushPermissionController { granted ->
+        if (granted) {
+            viewModel.dispatch(SettingsIntent.SetPushNotificationsEnabled(true))
+        } else {
+            scope.launch { toastHostState.showInfo(pushPermissionDeniedMsg) }
+        }
+    }
 
     val reminderController = rememberStudyReminderController { granted ->
         if (granted) {
@@ -255,8 +266,17 @@ fun ProfileScreen(
                 dailyReminderTime = settings.dailyReminderTime,
                 isCalendarConnected = reminderStatus.isCalendarConnected,
                 scheduledCalendarDays = reminderStatus.scheduledDaysCount,
+                isPushEnabled = state.isPushEnabled,
+                isPushBusy = state.isPushBusy,
                 onAutoFsrsChange = { viewModel.dispatch(SettingsIntent.SetAutoFsrsEnabled(it)) },
                 onAudioAccentChange = { viewModel.dispatch(SettingsIntent.SetAudioAccent(it)) },
+                onPushEnabledChange = { targetEnabled ->
+                    if (targetEnabled && !pushPermissionController.hasPermission()) {
+                        pushPermissionController.requestPermission()
+                    } else {
+                        viewModel.dispatch(SettingsIntent.SetPushNotificationsEnabled(targetEnabled))
+                    }
+                },
                 onDailyReminderClick = { viewModel.dispatch(SettingsIntent.OpenReminderSheet) },
                 onConnectCalendarClick = { reminderController.requestCalendarConnection() },
                 onSyncCalendarClick = {

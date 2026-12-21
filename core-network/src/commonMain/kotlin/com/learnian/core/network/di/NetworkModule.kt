@@ -3,6 +3,8 @@ package com.learnian.core.network.di
 import com.learnian.core.network.HttpClientFactory
 import com.learnian.core.network.auth.TokenStorage
 import com.learnian.core.network.auth.TokenStorageImpl
+import com.learnian.core.network.notification.PushDeviceApi
+import com.learnian.core.network.notification.PushNotificationManager
 import com.learnian.core.network.util.HttpCacheStore
 import com.learnian.core.network.util.InMemoryHttpCacheStore
 import com.learnian.core.network.util.KtorClientWrapper
@@ -61,4 +63,12 @@ val coreNetworkModule = module {
         )
     }
     single { AppVersionApi(client = get(UnauthenticatedClient), buildInfo = get()) }
+    single { PushDeviceApi(client = get()) }
+    single {
+        PushNotificationManager(
+            api = get(),
+            settings = get(),
+            tokenStorage = get(),
+        )
+    }
 }

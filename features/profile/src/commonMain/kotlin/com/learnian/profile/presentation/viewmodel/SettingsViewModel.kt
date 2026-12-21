@@ -4,12 +4,16 @@ import androidx.lifecycle.viewModelScope
 import com.learnian.base.BaseViewModel
 import com.learnian.base.UiText
 import com.learnian.core.datastore.repository.UserSettingsRepository
+import com.learnian.core.network.notification.PushNotificationManager
 import com.learnian.core.view.resources.Res
 import com.learnian.core.view.resources.profile_edit_error
 import com.learnian.core.view.resources.profile_edit_saved
 import com.learnian.core.view.resources.profile_load_error
 import com.learnian.core.view.resources.profile_promo_applied
 import com.learnian.core.view.resources.profile_promo_error
+import com.learnian.core.view.resources.profile_push_disabled_toast
+import com.learnian.core.view.resources.profile_push_enabled_toast
+import com.learnian.core.view.resources.profile_push_error_toast
 import com.learnian.core.view.resources.profile_sync_done
 import com.learnian.profile.domain.model.ProfilePatch
 import com.learnian.profile.domain.repository.ProfileRepository
@@ -31,13 +35,29 @@ class SettingsViewModel(
     private val updateProfileUseCase: UpdateProfileUseCase,
     private val submitPromoCodeUseCase: SubmitPromoCodeUseCase,
     private val updateStudyReminderUseCase: UpdateStudyReminderUseCase,
+    private val pushNotificationManager: PushNotificationManager,
 ) : BaseViewModel<SettingsState, SettingsIntent, SettingsEffect>(
     initialState = SettingsState(),
 ) {
 
     init {
         observeSettings()
+        observePushState()
         dispatch(SettingsIntent.LoadProfile)
+        dispatch(SettingsIntent.VerifyPushStatus)
+    }
+
+    private fun observePushState() {
+        pushNotificationManager.state
+            .onEach { pushState ->
+                updateState {
+                    copy(
+                        isPushEnabled = pushState.isActiveOnServer,
+                        isPushBusy = pushState.isBusy,
+                    )
+                }
+            }
+            .launchIn(viewModelScope)
     }
 
     private fun observeSettings() {
@@ -56,7 +76,10 @@ class SettingsViewModel(
 
     override fun onIntent(intent: SettingsIntent) {
         when (intent) {
-            SettingsIntent.Refresh -> loadProfile(isRefresh = true, notifyOnSync = false)
+            SettingsIntent.Refresh -> {
+                loadProfile(isRefresh = true, notifyOnSync = false)
+                verifyPushStatus()
+            }
             SettingsIntent.LoadProfile -> loadProfile(isRefresh = false, notifyOnSync = false)
             SettingsIntent.SyncNow -> loadProfile(isRefresh = false, notifyOnSync = true)
 
@@ -117,6 +140,9 @@ class SettingsViewModel(
             is SettingsIntent.SetDailyReminderEnabled -> launchWithHandler {
                 userSettingsRepository.setDailyReminderEnabled(intent.enabled)
             }
+
+            SettingsIntent.VerifyPushStatus -> verifyPushStatus()
+            is SettingsIntent.SetPushNotificationsEnabled -> togglePushNotifications(intent.enabled)
         }
     }
 
@@ -246,6 +272,33 @@ class SettingsViewModel(
                     minute = minute,
                     enabled = true,
                 ),
+            )
+        }
+    }
+
+    private fun verifyPushStatus() {
+        launchWithHandler {
+            pushNotificationManager.verifyAndSyncWithServer()
+        }
+    }
+
+    private fun togglePushNotifications(enabled: Boolean) {
+        launchWithHandler(
+            onError = { showToast(Res.string.profile_push_error_toast) },
+        ) {
+            pushNotificationManager.setPushEnabled(enabled).fold(
+                onSuccess = { confirmedActive ->
+                    showToast(
+                        if (confirmedActive) {
+                            Res.string.profile_push_enabled_toast
+                        } else {
+                            Res.string.profile_push_disabled_toast
+                        },
+                    )
+                },
+                onFailure = {
+                    showToast(Res.string.profile_push_error_toast)
+                },
             )
         }
     }

@@ -54,6 +54,7 @@ class KtorClientWrapper(
     ): Result<T> = safeApiCall {
         val cacheable = !urlString.contains("auth/") &&
             !urlString.contains("platform/version-check") &&
+            !urlString.contains("notifications/") &&
             !urlString.contains("review/queue") &&
             !urlString.contains("quiz/session")
         val cacheKey = if (cacheable) buildCacheKey(urlString, params) else ""

@@ -674,4 +674,14 @@
     <string name="stats_memory_studied_format">%1$s words in study</string>
     <string name="stats_not_measured_yet">Not measured yet</string>
     <string name="stats_weekly_no_activity">No reviews this week</string>
+
+    <!-- Push Notifications Settings -->
+    <string name="profile_push_title">Smart Push Notifications</string>
+    <string name="profile_push_active_desc">Active — review reminders and updates are enabled on this device.</string>
+    <string name="profile_push_inactive_desc">Off — this device will not receive server reminders or announcements.</string>
+    <string name="profile_push_syncing_desc">Syncing notification status with server…</string>
+    <string name="profile_push_enabled_toast">Push notifications enabled.</string>
+    <string name="profile_push_disabled_toast">Push notifications disabled.</string>
+    <string name="profile_push_error_toast">Could not update notification status. Please try again.</string>
+    <string name="profile_push_permission_denied_toast">Notification permission is required to enable push alerts.</string>
 </resources>

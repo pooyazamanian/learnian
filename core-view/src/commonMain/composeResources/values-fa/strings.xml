@@ -673,4 +673,14 @@
     <string name="home_owl_new_prefix">«مرورهای امروزت انجام شده! </string>
     <string name="home_owl_new_suffix"> آماده یادگیری داری»</string>
     <string name="profile_user_name_default">کاربر لرنیان</string>
+
+    <!-- Push Notifications Settings -->
+    <string name="profile_push_title">اعلان‌های هوشمند (Push)</string>
+    <string name="profile_push_active_desc">فعال — یادآور مرور و اطلاعیه‌ها روی این دستگاه دریافت می‌شود.</string>
+    <string name="profile_push_inactive_desc">غیرفعال — اعلانی از سرور برای این دستگاه ارسال نمی‌شود.</string>
+    <string name="profile_push_syncing_desc">در حال همگام‌سازی وضعیت اعلان با سرور...</string>
+    <string name="profile_push_enabled_toast">اعلان‌های هوشمند با موفقیت فعال شد.</string>
+    <string name="profile_push_disabled_toast">اعلان‌های هوشمند غیرفعال شد.</string>
+    <string name="profile_push_error_toast">به‌روزرسانی وضعیت اعلان با خطا مواجه شد. دوباره تلاش کنید.</string>
+    <string name="profile_push_permission_denied_toast">برای فعال‌سازی اعلان‌ها، اجازه دسترسی اعلان سیستم لازم است.</string>
 </resources>

@@ -33,6 +33,19 @@
             android:name="google_analytics_automatic_screen_reporting_enabled"
             android:value="false" />
 
+        <!-- Default notification channel for incoming FCM push messages -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="lurnian_push" />
+
+        <service
+            android:name=".LurnianFirebaseMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+
         <!-- Daily study reminder local notification receiver -->
         <receiver
             android:name="com.learnian.core.system.reminder.StudyReminderReceiver"

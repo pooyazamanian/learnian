@@ -56,6 +56,10 @@ import com.learnian.core.view.resources.profile_calendar_resync_btn
 import com.learnian.core.view.resources.profile_calendar_synced_desc_format
 import com.learnian.core.view.resources.profile_fsrs_desc
 import com.learnian.core.view.resources.profile_fsrs_title
+import com.learnian.core.view.resources.profile_push_active_desc
+import com.learnian.core.view.resources.profile_push_inactive_desc
+import com.learnian.core.view.resources.profile_push_syncing_desc
+import com.learnian.core.view.resources.profile_push_title
 import com.learnian.core.view.resources.profile_reminder_desc
 import com.learnian.core.view.resources.profile_reminder_title
 import org.jetbrains.compose.resources.stringResource
@@ -76,8 +80,11 @@ fun ProfileLearningSettingsCard(
     dailyReminderTime: String,
     isCalendarConnected: Boolean,
     scheduledCalendarDays: Int,
+    isPushEnabled: Boolean,
+    isPushBusy: Boolean,
     onAutoFsrsChange: (Boolean) -> Unit,
     onAudioAccentChange: (AudioAccent) -> Unit,
+    onPushEnabledChange: (Boolean) -> Unit,
     onDailyReminderClick: () -> Unit,
     onConnectCalendarClick: () -> Unit,
     onSyncCalendarClick: () -> Unit,
@@ -193,6 +200,62 @@ fun ProfileLearningSettingsCard(
                         modifier = Modifier.weight(1f),
                     )
                 }
+            }
+
+            HorizontalDivider(color = dividerColor, thickness = 1.dp)
+
+            // ---------------- 3b. Smart Push Notifications (FCM) ----------------
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.Top,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    BaseIcon(
+                        resource = Res.drawable.ic_notifications,
+                        contentDescription = null,
+                        tint = if (isPushEnabled) {
+                            Color(0xFF00A86B)
+                        } else {
+                            ClayTheme.colors.textSecondary
+                        },
+                        modifier = Modifier.size(22.dp),
+                    )
+                    Column {
+                        Text(
+                            text = stringResource(Res.string.profile_push_title),
+                            style = AppTypography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            color = ClayTheme.colors.textPrimary,
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = stringResource(
+                                when {
+                                    isPushBusy -> Res.string.profile_push_syncing_desc
+                                    isPushEnabled -> Res.string.profile_push_active_desc
+                                    else -> Res.string.profile_push_inactive_desc
+                                },
+                            ),
+                            style = AppTypography.bodySmall.copy(
+                                fontSize = 12.sp,
+                                lineHeight = 17.sp,
+                            ),
+                            color = ClayTheme.colors.textSecondary,
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.width(12.dp))
+
+                ClaySwitch(
+                    checked = isPushEnabled,
+                    enabled = !isPushBusy,
+                    onCheckedChange = onPushEnabledChange,
+                )
             }
 
             HorizontalDivider(color = dividerColor, thickness = 1.dp)

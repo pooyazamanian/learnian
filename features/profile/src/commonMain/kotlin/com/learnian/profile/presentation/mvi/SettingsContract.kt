@@ -26,6 +26,8 @@ data class SettingsState(
     val isSubmittingPromo: Boolean = false,
     val isSyncing: Boolean = false,
     val isSynced: Boolean = false,
+    val isPushEnabled: Boolean = false,
+    val isPushBusy: Boolean = false,
     val showEditProfileDialog: Boolean = false,
     val showPromoDialog: Boolean = false,
     val showReminderSheet: Boolean = false,
@@ -59,6 +61,8 @@ sealed interface SettingsIntent : UiIntent {
     data class SetAudioAccent(val accent: AudioAccent) : SettingsIntent
     data class SetDailyReminderTime(val time: String) : SettingsIntent
     data class SetDailyReminderEnabled(val enabled: Boolean) : SettingsIntent
+    data object VerifyPushStatus : SettingsIntent
+    data class SetPushNotificationsEnabled(val enabled: Boolean) : SettingsIntent
 }
 
 sealed interface SettingsEffect : UiEffect {
