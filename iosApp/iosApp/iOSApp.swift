@@ -2,7 +2,6 @@ import SwiftUI
 import UIKit
 import UserNotifications
 import FirebaseCore
-import FirebaseAnalytics
 import FirebaseMessaging
 import Shared
 
@@ -12,15 +11,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate, MessagingDelegate, UNU
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
         FirebaseApp.configure()
-        ScreenTracker.shared.register { screenName, screenClass in
-            Analytics.logEvent(
-                AnalyticsEventScreenView,
-                parameters: [
-                    AnalyticsParameterScreenName: screenName,
-                    AnalyticsParameterScreenClass: screenClass,
-                ]
-            )
-        }
+        // Plug in or swap to AdTrace / Metrix here with zero shared-code changes:
+        FirebaseAnalyticsProvider.register()
         PushTokenBridge.shared.registerPlatformHandlers(
             onTopicSubscription: { topic, subscribe in
                 if subscribe.boolValue {

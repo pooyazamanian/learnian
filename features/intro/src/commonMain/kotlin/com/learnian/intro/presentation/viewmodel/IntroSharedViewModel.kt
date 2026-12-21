@@ -2,6 +2,8 @@ package com.learnian.intro.presentation.viewmodel
 
 import androidx.lifecycle.viewModelScope
 import com.learnian.base.BaseSharedViewModel
+import com.learnian.core.system.analytics.Analytics
+import com.learnian.core.system.analytics.AnalyticsEvent
 import com.learnian.intro.domain.usecase.CompleteIntroUseCase
 import com.learnian.intro.domain.usecase.GetIntroSlidesUseCase
 import com.learnian.intro.presentation.mvi.IntroEffect
@@ -28,10 +30,18 @@ class IntroSharedViewModel(
             is IntroIntent.LoadSlides -> loadSlides()
             is IntroIntent.NextSlide -> onNextSlide()
             is IntroIntent.PreviousSlide -> onPreviousSlide()
-            is IntroIntent.SelectSlide -> updateState { copy(currentSlideIndex = intent.pageIndex) }
-            is IntroIntent.SkipIntro -> completeAndNavigate(isSignIn = false)
-            is IntroIntent.CompleteIntro -> completeAndNavigate(isSignIn = false)
-            is IntroIntent.SignInExistingAccount -> completeAndNavigate(isSignIn = true)
+            is IntroIntent.SelectSlide -> {
+                updateState { copy(currentSlideIndex = intent.pageIndex) }
+                Analytics.track(
+                    AnalyticsEvent.IntroSlideViewed(
+                        slideIndex = intent.pageIndex,
+                        totalSlides = currentState.totalSlides,
+                    ),
+                )
+            }
+            is IntroIntent.SkipIntro -> completeAndNavigate(isSignIn = false, skipped = true)
+            is IntroIntent.CompleteIntro -> completeAndNavigate(isSignIn = false, skipped = false)
+            is IntroIntent.SignInExistingAccount -> completeAndNavigate(isSignIn = true, skipped = true)
         }
     }
 
@@ -67,7 +77,7 @@ class IntroSharedViewModel(
             updateState { copy(currentSlideIndex = nextIndex) }
             broadcastEvent(IntroEffect.ScrollToSlide(nextIndex))
         } else {
-            completeAndNavigate(isSignIn = false)
+            completeAndNavigate(isSignIn = false, skipped = false)
         }
     }
 
@@ -79,8 +89,9 @@ class IntroSharedViewModel(
         }
     }
 
-    private fun completeAndNavigate(isSignIn: Boolean) {
+    private fun completeAndNavigate(isSignIn: Boolean, skipped: Boolean = false) {
         viewModelScope.launch {
+            Analytics.track(AnalyticsEvent.IntroCompleted(skipped = skipped, toSignIn = isSignIn))
             completeIntroUseCase()
             broadcastEvent(IntroEffect.NavigateToAuth(isSignIn = isSignIn))
         }

@@ -2,6 +2,8 @@ package com.learnian.review.presentation.viewmodel
 
 import com.learnian.base.BaseViewModel
 import com.learnian.base.UiText
+import com.learnian.core.system.analytics.Analytics
+import com.learnian.core.system.analytics.AnalyticsEvent
 import com.learnian.core.ui.component.toast.ClayToastType
 import com.learnian.core.view.resources.Res
 import com.learnian.core.view.resources.review_again_requeued
@@ -62,7 +64,14 @@ class ReviewViewModel(
                 cardId = currentState.sessionCard?.cardId,
             )
 
-            is ReviewIntent.RevealAnswer -> updateState { copy(isAnswerRevealed = true) }
+            is ReviewIntent.RevealAnswer -> {
+                updateState { copy(isAnswerRevealed = true) }
+                Analytics.track(
+                    AnalyticsEvent.ReviewAnswerRevealed(
+                        mode = if (currentState.isFreeBrowse) "free_browse" else "fsrs",
+                    ),
+                )
+            }
             is ReviewIntent.SetBrowseSelfTest -> updateState {
                 copy(
                     isBrowseSelfTest = intent.enabled,
@@ -77,6 +86,7 @@ class ReviewViewModel(
             is ReviewIntent.NavigateToWordDetail -> {
                 val wordId = currentState.wordData?.wordId ?: currentState.currentWordId
                 if (wordId.isNotBlank()) {
+                    Analytics.track(AnalyticsEvent.WordDetailOpened(wordId = wordId))
                     sendEffect(ReviewEffect.NavigateToWordDetail(wordId))
                 }
             }
@@ -105,6 +115,12 @@ class ReviewViewModel(
                         )
                         sendEffect(ReviewEffect.NavigateBack)
                     } else {
+                        Analytics.track(
+                            AnalyticsEvent.ReviewSessionStarted(
+                                mode = "fsrs",
+                                initialCount = page.cards.size + page.remainingAfterPage,
+                            ),
+                        )
                         updateState {
                             copy(
                                 sessionCards = page.cards,
@@ -164,6 +180,9 @@ class ReviewViewModel(
 
     private fun finishSession() {
         val earned = currentState.sessionLurnEarned
+        Analytics.track(
+            AnalyticsEvent.ReviewSessionCompleted(mode = "fsrs", lurnEarned = earned),
+        )
         updateState {
             copy(
                 isLoading = false,
@@ -203,6 +222,13 @@ class ReviewViewModel(
         launchWithHandler {
             submitReviewAnswerUseCase(card.cardId, rating).fold(
                 onSuccess = {
+                    Analytics.track(
+                        AnalyticsEvent.ReviewCardRated(
+                            rating = rating.name.lowercase(),
+                            mode = "fsrs",
+                            wordId = card.vocabularyId,
+                        ),
+                    )
                     val existingCards = currentState.sessionCards
                     val cards = if (rating == FsrsRating.AGAIN) {
                         // Standard Anki/FSRS intra-session re-queue: Again puts the
@@ -285,6 +311,12 @@ class ReviewViewModel(
                         )
                         sendEffect(ReviewEffect.NavigateBack)
                     } else {
+                        Analytics.track(
+                            AnalyticsEvent.ReviewSessionStarted(
+                                mode = "free_browse",
+                                initialCount = wordIds.size,
+                            ),
+                        )
                         updateState {
                             copy(
                                 isFreeBrowse = true,
@@ -309,6 +341,9 @@ class ReviewViewModel(
         val wordIds = currentState.browseWordIds
         val nextIndex = currentState.browseIndex + 1
         if (nextIndex >= wordIds.size) {
+            Analytics.track(
+                AnalyticsEvent.ReviewSessionCompleted(mode = "free_browse", lurnEarned = 0),
+            )
             sendEffect(
                 ReviewEffect.ShowToast(
                     message = UiText.Resource(Res.string.review_browse_done),
@@ -391,6 +426,13 @@ class ReviewViewModel(
         launchWithHandler {
             rateWordUseCase(word.wordId, rating).fold(
                 onSuccess = {
+                    Analytics.track(
+                        AnalyticsEvent.ReviewCardRated(
+                            rating = rating.name.lowercase(),
+                            mode = "single_word",
+                            wordId = word.wordId,
+                        ),
+                    )
                     updateState { copy(isRating = false) }
                     sendEffect(ReviewEffect.WordRatedSuccessfully)
                     // The due date, progress and interval labels are owned by
@@ -419,6 +461,12 @@ class ReviewViewModel(
         launchWithHandler {
             toggleBookmarkUseCase(word.wordId).fold(
                 onSuccess = { isBookmarked ->
+                    Analytics.track(
+                        AnalyticsEvent.WordBookmarkToggled(
+                            wordId = word.wordId,
+                            bookmarked = isBookmarked,
+                        ),
+                    )
                     val updated = word.copy(isBookmarked = isBookmarked)
                     updateState {
                         copy(
@@ -456,6 +504,7 @@ class ReviewViewModel(
     private fun playAudio(locale: String) {
         if (currentState.isAudioPlaying) return
 
+        Analytics.track(AnalyticsEvent.WordAudioPlayed(locale = locale))
         updateState { copy(isAudioPlaying = true, playingLocale = locale) }
         sendEffect(
             ReviewEffect.ShowToast(

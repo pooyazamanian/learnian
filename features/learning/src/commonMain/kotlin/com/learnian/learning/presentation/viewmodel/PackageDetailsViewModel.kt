@@ -2,6 +2,8 @@ package com.learnian.learning.presentation.viewmodel
 
 import com.learnian.base.BaseViewModel
 import com.learnian.base.UiText
+import com.learnian.core.system.analytics.Analytics
+import com.learnian.core.system.analytics.AnalyticsEvent
 import com.learnian.core.ui.component.toast.ClayToastType
 import com.learnian.core.view.resources.Res
 import com.learnian.core.view.resources.learning_details_enrolled_success
@@ -51,8 +53,14 @@ class PackageDetailsViewModel(
                 updateState { copy(selectedQuota = quota) }
             }
 
-            PackageDetailsIntent.Enroll -> submitPlan(successMessage = Res.string.learning_details_enrolled_success)
-            PackageDetailsIntent.SavePlan -> submitPlan(successMessage = Res.string.learning_settings_saved)
+            PackageDetailsIntent.Enroll -> submitPlan(
+                successMessage = Res.string.learning_details_enrolled_success,
+                isInitialEnroll = true,
+            )
+            PackageDetailsIntent.SavePlan -> submitPlan(
+                successMessage = Res.string.learning_settings_saved,
+                isInitialEnroll = false,
+            )
             PackageDetailsIntent.ResetToDefault -> resetToDefault()
         }
     }
@@ -91,7 +99,7 @@ class PackageDetailsViewModel(
         }
     }
 
-    private fun submitPlan(successMessage: StringResource) {
+    private fun submitPlan(successMessage: StringResource, isInitialEnroll: Boolean) {
         val details = currentState.data ?: return
         if (currentState.isSubmitting) return
         submitJob?.cancel()
@@ -110,6 +118,19 @@ class PackageDetailsViewModel(
                 ),
             ).fold(
                 onSuccess = {
+                    Analytics.track(
+                        if (isInitialEnroll) {
+                            AnalyticsEvent.PackageEnrolled(
+                                packageId = details.packageInfo.id,
+                                dailyQuota = settings.dailyQuota,
+                            )
+                        } else {
+                            AnalyticsEvent.PackagePlanSaved(
+                                packageId = details.packageInfo.id,
+                                dailyQuota = settings.dailyQuota,
+                            )
+                        },
+                    )
                     updateState { copy(isSubmitting = false) }
                     sendEffect(
                         PackageDetailsEffect.ShowToast(
@@ -140,6 +161,7 @@ class PackageDetailsViewModel(
             updateState { copy(isSubmitting = true) }
             restorePackageDefaultPlan(packageId).fold(
                 onSuccess = {
+                    Analytics.track(AnalyticsEvent.PackagePlanReset(packageId = packageId))
                     updateState { copy(isSubmitting = false) }
                     sendEffect(
                         PackageDetailsEffect.ShowToast(

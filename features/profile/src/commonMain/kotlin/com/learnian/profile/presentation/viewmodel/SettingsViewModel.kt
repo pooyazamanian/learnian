@@ -5,6 +5,9 @@ import com.learnian.base.BaseViewModel
 import com.learnian.base.UiText
 import com.learnian.core.datastore.repository.UserSettingsRepository
 import com.learnian.core.network.notification.PushNotificationManager
+import com.learnian.core.system.analytics.Analytics
+import com.learnian.core.system.analytics.AnalyticsEvent
+import com.learnian.core.system.analytics.AnalyticsUserProperty
 import com.learnian.core.view.resources.Res
 import com.learnian.core.view.resources.profile_edit_error
 import com.learnian.core.view.resources.profile_edit_saved
@@ -103,18 +106,30 @@ class SettingsViewModel(
 
             is SettingsIntent.SetThemeMode -> launchWithHandler {
                 userSettingsRepository.setThemeMode(intent.themeMode)
+                Analytics.track(
+                    AnalyticsEvent.PreferenceChanged("theme", intent.themeMode.name.lowercase()),
+                )
             }
 
             is SettingsIntent.SetLanguage -> launchWithHandler {
                 userSettingsRepository.setLanguage(intent.language)
+                Analytics.track(
+                    AnalyticsEvent.PreferenceChanged("language", intent.language.name.lowercase()),
+                )
             }
 
             is SettingsIntent.SetFont -> launchWithHandler {
                 userSettingsRepository.setFont(intent.font)
+                Analytics.track(
+                    AnalyticsEvent.PreferenceChanged("font", intent.font.name.lowercase()),
+                )
             }
 
             is SettingsIntent.SetFontSizeScale -> launchWithHandler {
                 userSettingsRepository.setFontSizeScale(intent.scale)
+                Analytics.track(
+                    AnalyticsEvent.PreferenceChanged("font_size", intent.scale.name.lowercase()),
+                )
             }
 
             is SettingsIntent.SetCustomThemeId -> launchWithHandler {
@@ -127,10 +142,16 @@ class SettingsViewModel(
 
             is SettingsIntent.SetAutoFsrsEnabled -> launchWithHandler {
                 userSettingsRepository.setAutoFsrsEnabled(intent.enabled)
+                Analytics.track(
+                    AnalyticsEvent.PreferenceChanged("auto_fsrs", intent.enabled.toString()),
+                )
             }
 
             is SettingsIntent.SetAudioAccent -> launchWithHandler {
                 userSettingsRepository.setAudioAccent(intent.accent)
+                Analytics.track(
+                    AnalyticsEvent.PreferenceChanged("audio_accent", intent.accent.name.lowercase()),
+                )
             }
 
             is SettingsIntent.SetDailyReminderTime -> launchWithHandler {
@@ -169,6 +190,14 @@ class SettingsViewModel(
                 }
                 .collect { profile ->
                     updateState { copy(profile = profile) }
+                    Analytics.setUserProperty(
+                        AnalyticsUserProperty.PLAN_TIER,
+                        profile.plan?.code?.lowercase() ?: "free",
+                    )
+                    Analytics.setUserProperty(
+                        AnalyticsUserProperty.CEFR_LEVEL,
+                        profile.cefrLevel?.lowercase(),
+                    )
                 }
 
             if (!failed) {
@@ -190,6 +219,7 @@ class SettingsViewModel(
         ) {
             updateProfileUseCase(patch).fold(
                 onSuccess = { updated ->
+                    Analytics.track(AnalyticsEvent.ProfileUpdated)
                     updateState {
                         copy(
                             profile = updated,
@@ -238,6 +268,12 @@ class SettingsViewModel(
 
             result.fold(
                 onSuccess = {
+                    Analytics.track(
+                        AnalyticsEvent.PromoCodeSubmitted(
+                            kind = kind.name.lowercase(),
+                            success = true,
+                        ),
+                    )
                     updateState {
                         copy(
                             isSubmittingPromo = false,
@@ -249,6 +285,12 @@ class SettingsViewModel(
                     loadProfile(isRefresh = false, notifyOnSync = false)
                 },
                 onFailure = {
+                    Analytics.track(
+                        AnalyticsEvent.PromoCodeSubmitted(
+                            kind = kind.name.lowercase(),
+                            success = false,
+                        ),
+                    )
                     updateState { copy(isSubmittingPromo = false) }
                     showToast(Res.string.profile_promo_error)
                 },
@@ -265,6 +307,7 @@ class SettingsViewModel(
 
     private fun confirmReminderTime(hour: Int, minute: Int) {
         updateState { copy(showReminderSheet = false) }
+        Analytics.track(AnalyticsEvent.StudyReminderUpdated(hour = hour, minute = minute))
         launchWithHandler {
             updateStudyReminderUseCase(
                 UpdateStudyReminderUseCase.Params(
@@ -288,6 +331,16 @@ class SettingsViewModel(
         ) {
             pushNotificationManager.setPushEnabled(enabled).fold(
                 onSuccess = { confirmedActive ->
+                    Analytics.setUserProperty(
+                        AnalyticsUserProperty.PUSH_ENABLED,
+                        confirmedActive.toString(),
+                    )
+                    Analytics.track(
+                        AnalyticsEvent.PushNotificationsToggled(
+                            enabled = confirmedActive,
+                            success = true,
+                        ),
+                    )
                     showToast(
                         if (confirmedActive) {
                             Res.string.profile_push_enabled_toast
@@ -297,6 +350,12 @@ class SettingsViewModel(
                     )
                 },
                 onFailure = {
+                    Analytics.track(
+                        AnalyticsEvent.PushNotificationsToggled(
+                            enabled = enabled,
+                            success = false,
+                        ),
+                    )
                     showToast(Res.string.profile_push_error_toast)
                 },
             )

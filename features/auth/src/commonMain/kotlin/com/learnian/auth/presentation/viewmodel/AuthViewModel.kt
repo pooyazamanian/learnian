@@ -13,6 +13,8 @@ import com.learnian.auth.presentation.mvi.AuthState
 import com.learnian.auth.presentation.mvi.AuthStep
 import com.learnian.base.BaseViewModel
 import com.learnian.base.UiText
+import com.learnian.core.system.analytics.Analytics
+import com.learnian.core.system.analytics.AnalyticsEvent
 import com.learnian.core.ui.component.toast.ClayToastType
 import com.learnian.core.view.resources.Res
 import com.learnian.core.view.resources.auth_sso_google
@@ -69,10 +71,12 @@ class AuthViewModel(
             updateState { copy(isLoading = true, errorText = null, errorMessage = null) }
             when (val result = sendOtpUseCase(currentState.phoneNumber)) {
                 is SendOtpResult.Error -> {
+                    Analytics.track(AnalyticsEvent.OtpRequestFailed(isResend = false))
                     updateState { copy(isLoading = false, errorText = result.error) }
                     sendEffect(AuthEffect.ShowToast(result.error, ClayToastType.Warning))
                 }
                 is SendOtpResult.Success -> {
+                    Analytics.track(AnalyticsEvent.OtpRequested(isResend = false))
                     updateState {
                         copy(
                             isLoading = false,
@@ -98,11 +102,14 @@ class AuthViewModel(
             )
             when (val result = verifyOtpUseCase(params)) {
                 is VerifyOtpResult.Error -> {
+                    Analytics.track(AnalyticsEvent.AuthFailed(method = "phone_otp"))
                     updateState { copy(isLoading = false, errorText = result.error) }
                     sendEffect(AuthEffect.ShowToast(result.error, ClayToastType.Error))
                 }
                 is VerifyOtpResult.Success -> {
                     countdownJob?.cancel()
+                    Analytics.setUserId(result.session.userId)
+                    Analytics.track(AnalyticsEvent.AuthSucceeded(method = "phone_otp"))
                     updateState {
                         copy(
                             isLoading = false,
@@ -125,10 +132,12 @@ class AuthViewModel(
             updateState { copy(isLoading = true, errorText = null, errorMessage = null) }
             when (val result = sendOtpUseCase(currentState.phoneNumber)) {
                 is SendOtpResult.Error -> {
+                    Analytics.track(AnalyticsEvent.OtpRequestFailed(isResend = true))
                     updateState { copy(isLoading = false, errorText = result.error) }
                     sendEffect(AuthEffect.ShowToast(result.error, ClayToastType.Error))
                 }
                 is SendOtpResult.Success -> {
+                    Analytics.track(AnalyticsEvent.OtpRequested(isResend = true))
                     updateState { copy(isLoading = false, errorText = null, errorMessage = null) }
                     startCountdownTimer()
                 }

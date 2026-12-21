@@ -3,6 +3,9 @@ package com.learnian.home.presentation.viewmodel
 import androidx.lifecycle.viewModelScope
 import com.learnian.base.BaseViewModel
 import com.learnian.base.UiText
+import com.learnian.core.system.analytics.Analytics
+import com.learnian.core.system.analytics.AnalyticsEvent
+import com.learnian.core.system.analytics.AnalyticsUserProperty
 import com.learnian.core.system.widget.NoOpWidgetSnapshotUpdater
 import com.learnian.core.system.widget.WidgetSnapshotUpdater
 import com.learnian.core.system.widget.WidgetStudySnapshot
@@ -29,8 +32,14 @@ class HomeViewModel(
         when (intent) {
             HomeIntent.LoadDashboard -> loadDashboardData(isRefresh = false)
             HomeIntent.Refresh -> loadDashboardData(isRefresh = true)
-            HomeIntent.StartReview -> sendEffect(HomeEffect.NavigateToReview)
-            HomeIntent.StartQuiz -> sendEffect(HomeEffect.NavigateToQuiz)
+            HomeIntent.StartReview -> {
+                Analytics.track(AnalyticsEvent.HomeCtaClicked(target = "review"))
+                sendEffect(HomeEffect.NavigateToReview)
+            }
+            HomeIntent.StartQuiz -> {
+                Analytics.track(AnalyticsEvent.HomeCtaClicked(target = "quiz"))
+                sendEffect(HomeEffect.NavigateToQuiz)
+            }
         }
     }
 
@@ -64,6 +73,18 @@ class HomeViewModel(
                             errorMessage = null,
                         )
                     }
+                    Analytics.setUserProperty(
+                        AnalyticsUserProperty.STREAK_DAYS,
+                        dashboard.streakDays.toString(),
+                    )
+                    Analytics.track(
+                        AnalyticsEvent.HomeDashboardLoaded(
+                            dueCards = dashboard.totalReadyCards,
+                            streakDays = dashboard.streakDays,
+                            totalPoints = dashboard.totalPoints,
+                            reviewsToday = dashboard.reviewsToday,
+                        ),
+                    )
                     widgetSnapshotUpdater.publish(
                         WidgetStudySnapshot(
                             streakDays = dashboard.streakDays,

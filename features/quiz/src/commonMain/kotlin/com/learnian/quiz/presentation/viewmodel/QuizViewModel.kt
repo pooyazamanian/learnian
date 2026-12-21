@@ -2,6 +2,8 @@ package com.learnian.quiz.presentation.viewmodel
 
 import com.learnian.base.BaseViewModel
 import com.learnian.base.UiText
+import com.learnian.core.system.analytics.Analytics
+import com.learnian.core.system.analytics.AnalyticsEvent
 import com.learnian.core.ui.component.toast.ClayToastType
 import com.learnian.core.view.resources.Res
 import com.learnian.core.view.resources.quiz_empty
@@ -74,6 +76,7 @@ class QuizViewModel(
                         sendEffect(QuizEffect.NavigateBack)
                     } else {
                         sessionStartedAt = TimeSource.Monotonic.markNow()
+                        Analytics.track(AnalyticsEvent.QuizStarted(questionCount = session.resolvedTotal))
                         updateState {
                             copy(
                                 isLoading = false,
@@ -162,6 +165,12 @@ class QuizViewModel(
             },
         ) {
             val result = submitQuizAnswer(question, answer)
+            Analytics.track(
+                AnalyticsEvent.QuizQuestionAnswered(
+                    questionType = question.type.name.lowercase(),
+                    isCorrect = result.isCorrect,
+                ),
+            )
             updateState {
                 copy(
                     isSubmitting = false,
@@ -213,6 +222,17 @@ class QuizViewModel(
                 ),
             ).getOrNull()
 
+            val accuracyPct = summary?.accuracyPercent
+                ?: if (totalCount > 0) (correctCount * 100) / totalCount else 0
+            Analytics.track(
+                AnalyticsEvent.QuizCompleted(
+                    correctCount = correctCount,
+                    totalCount = totalCount,
+                    accuracyPct = accuracyPct,
+                    durationSec = elapsedMs / 1_000L,
+                    lurnEarned = summary?.earnedPoints ?: 0,
+                ),
+            )
             updateState {
                 copy(
                     isCompleting = false,

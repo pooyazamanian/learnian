@@ -3,6 +3,8 @@ package com.learnian.widget.presentation.viewmodel
 import androidx.lifecycle.viewModelScope
 import com.learnian.base.BaseViewModel
 import com.learnian.base.UiText
+import com.learnian.core.system.analytics.Analytics
+import com.learnian.core.system.analytics.AnalyticsEvent
 import com.learnian.core.view.resources.Res
 import com.learnian.core.view.resources.widget_pin_requested_toast
 import com.learnian.core.view.resources.widget_pin_unsupported_toast
@@ -91,6 +93,12 @@ class WidgetViewModel(
 
     private fun pinWidget(style: WidgetStyle) {
         val requested = bridge.requestPinWidget(style)
+        Analytics.track(
+            AnalyticsEvent.WidgetPinRequested(
+                style = style.name.lowercase(),
+                supported = requested,
+            ),
+        )
         viewModelScope.launch {
             val res = if (requested) {
                 Res.string.widget_pin_requested_toast

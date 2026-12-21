@@ -24,6 +24,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.learnian.core.system.analytics.Analytics
+import com.learnian.core.system.analytics.AnalyticsEvent
 import com.learnian.core.system.app.rememberAppVersionInfo
 import com.learnian.core.system.notification.rememberPushPermissionController
 import com.learnian.core.system.reminder.CalendarSyncOutcome
@@ -138,6 +140,7 @@ fun ProfileScreen(
             description = calendarEventDesc,
         )
         reminderStatus = reminderController.currentStatus()
+        Analytics.track(AnalyticsEvent.CalendarSyncCompleted(outcome = outcome.name.lowercase()))
         val message = when (outcome) {
             CalendarSyncOutcome.SYNCED -> calendarSyncedMsg
             CalendarSyncOutcome.NO_PERMISSION -> reminderSavedMsg

@@ -6,6 +6,7 @@ import com.learnian.core.network.auth.RefreshResult
 import com.learnian.core.network.auth.TokenRefresher
 import com.learnian.core.network.auth.TokenStorage
 import com.learnian.core.network.config.AppConfig
+import com.learnian.core.network.performance.HttpPerformancePlugin
 import com.learnian.core.network.util.BuildInfo
 import com.learnian.core.network.util.RequestLanguageProvider
 import com.learnian.core.network.util.currentDeviceLanguage
@@ -56,6 +57,8 @@ class HttpClientFactory(
                     header("X-App-Build", it.versionCode.toString())
                 }
             }
+
+            install(HttpPerformancePlugin)
 
             install(ContentNegotiation) {
                 json(Json {

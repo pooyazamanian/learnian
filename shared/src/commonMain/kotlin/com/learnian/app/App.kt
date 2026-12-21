@@ -27,7 +27,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import com.learnian.app.analytics.ScreenTracker
 import com.learnian.app.di.initKoin
 import com.learnian.app.notification.PushTokenBridge
 import com.learnian.app.viewmodel.AppThemeViewModel
@@ -38,6 +37,9 @@ import com.learnian.core.network.notification.PushNotificationManager
 import com.learnian.core.network.util.KtorClientWrapper
 import com.learnian.core.network.version.AppVersionApi
 import com.learnian.core.network.version.VersionCheckDto
+import com.learnian.core.system.analytics.Analytics
+import com.learnian.core.system.analytics.AnalyticsEvent
+import com.learnian.core.system.analytics.AnalyticsUserProperty
 import com.learnian.core.ui.navigation.AnimatedNavHost
 import com.learnian.core.ui.navigation.AppRoute
 import com.learnian.core.ui.navigation.PlatformBackHandler
@@ -90,6 +92,12 @@ fun App() {
                 api.checkVersion().onSuccess { result ->
                     if (result.hasUpdate) {
                         pendingUpdate = result
+                        Analytics.track(
+                            AnalyticsEvent.UpdatePromptShown(
+                                latestVersionCode = result.latestVersionCode ?: 0,
+                                required = result.isUpdateRequired,
+                            ),
+                        )
                     } else {
                         onUpToDate()
                     }
@@ -97,7 +105,12 @@ fun App() {
             }
         }
         LaunchedEffect(Unit) {
+            Analytics.track(AnalyticsEvent.AppOpened())
             runVersionCheck {}
+        }
+        LaunchedEffect(userSettings.language, userSettings.themeMode) {
+            Analytics.setUserProperty(AnalyticsUserProperty.APP_LANGUAGE, userSettings.language.name.lowercase())
+            Analytics.setUserProperty(AnalyticsUserProperty.THEME_MODE, userSettings.themeMode.name.lowercase())
         }
 
         // Terminal auth failures (401 with an unusable refresh token) reset the whole stack to
@@ -110,6 +123,7 @@ fun App() {
                 }
                 val route = navigator.currentRoute
                 if (!route.isSplash && !route.isIntro && !route.isAuth) {
+                    Analytics.track(AnalyticsEvent.SessionExpired)
                     sessionExpired = true
                     navigator.toAuthRoot()
                 }
@@ -130,7 +144,7 @@ fun App() {
         LaunchedEffect(currentRoute) {
             if (!currentRoute.isAuth) sessionExpired = false
             val screenName = currentRoute::class.simpleName ?: "Unknown"
-            ScreenTracker.logScreen(screenName, screenName)
+            Analytics.trackScreen(screenName, screenName)
         }
 
         AppPlatformTheme(userSettings = userSettings) {
@@ -172,6 +186,9 @@ fun App() {
                                             val restoreSessionUseCase: RestoreSessionUseCase = koin.get()
                                             val session = restoreSessionUseCase()
                                             if (session != null) {
+                                                if (session.userId.isNotBlank()) {
+                                                    Analytics.setUserId(session.userId)
+                                                }
                                                 navigator.toMainApp()
                                             } else {
                                                 navigator.toAuth()
@@ -269,6 +286,8 @@ fun App() {
                                     onLogout = {
                                         appScope.launch {
                                             val koin = KoinPlatform.getKoin()
+                                            Analytics.track(AnalyticsEvent.LoggedOut)
+                                            Analytics.reset()
                                             runCatching {
                                                 koin.get<PushNotificationManager>().onLogout()
                                             }

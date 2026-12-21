@@ -10,6 +10,7 @@
 		F1B200010000000000000001 /* FirebaseAnalytics in Frameworks */ = {isa = PBXBuildFile; productRef = F1B200030000000000000003 /* FirebaseAnalytics */; };
 		F1B200020000000000000002 /* FirebaseCrashlytics in Frameworks */ = {isa = PBXBuildFile; productRef = F1B200040000000000000004 /* FirebaseCrashlytics */; };
 		F1B200060000000000000006 /* FirebaseMessaging in Frameworks */ = {isa = PBXBuildFile; productRef = F1B200070000000000000007 /* FirebaseMessaging */; };
+		F1B200080000000000000008 /* FirebasePerformance in Frameworks */ = {isa = PBXBuildFile; productRef = F1B200090000000000000009 /* FirebasePerformance */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -57,6 +58,7 @@
 				F1B200010000000000000001 /* FirebaseAnalytics in Frameworks */,
 				F1B200020000000000000002 /* FirebaseCrashlytics in Frameworks */,
 				F1B200060000000000000006 /* FirebaseMessaging in Frameworks */,
+				F1B200080000000000000008 /* FirebasePerformance in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -104,6 +106,7 @@
 				F1B200030000000000000003 /* FirebaseAnalytics */,
 				F1B200040000000000000004 /* FirebaseCrashlytics */,
 				F1B200070000000000000007 /* FirebaseMessaging */,
+				F1B200090000000000000009 /* FirebasePerformance */,
 			);
 			productName = iosApp;
 			productReference = 7FE1FB24558033248E229CFF /* isfahanman.app */;
@@ -417,6 +420,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = F1B200050000000000000005 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseMessaging;
+		};
+		F1B200090000000000000009 /* FirebasePerformance */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = F1B200050000000000000005 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebasePerformance;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
