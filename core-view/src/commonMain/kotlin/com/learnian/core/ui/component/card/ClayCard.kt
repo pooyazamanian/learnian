@@ -1,12 +1,15 @@
 package com.learnian.core.ui.component.card
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.learnian.core.ui.modifiers.clayPressable
 import com.learnian.core.ui.modifiers.clayRestingFloat
 import com.learnian.core.ui.theme.AppCorners
@@ -24,6 +27,7 @@ fun ClayCard(
     cornerRadius: Dp = AppCorners.XL,
     padding: Dp = Spacing.Medium,
     shadowColor: Color = ClayTheme.colors.shadowOuter,
+    borderColor: Color? = null,
     onClick: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit
 ) {
@@ -37,6 +41,17 @@ fun ClayCard(
                 backgroundColor = backgroundColor,
                 cornerRadius = cornerRadius,
                 shadowColor = shadowColor
+            )
+            .then(
+                if (borderColor != null) {
+                    Modifier.border(
+                        width = 1.5.dp,
+                        color = borderColor,
+                        shape = RoundedCornerShape(cornerRadius),
+                    )
+                } else {
+                    Modifier
+                }
             )
             .padding(padding),
         content = content
