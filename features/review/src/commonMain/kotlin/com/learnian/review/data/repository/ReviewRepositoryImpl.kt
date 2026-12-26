@@ -63,8 +63,11 @@ class ReviewRepositoryImpl(
             .map { words -> buildReviewLibrary(words.map(::toLibraryWord)) }
     }
 
-    override suspend fun getReviewQueue(): Result<ReviewQueuePage> {
-        return api.fetchQueue().map { page ->
+    override suspend fun getReviewQueue(
+        deckId: String?,
+        scope: String?,
+    ): Result<ReviewQueuePage> {
+        return api.fetchQueue(deckId = deckId, scope = scope).map { page ->
             val cards = page.cards.mapNotNull { card ->
                 val cardId = card.cardId
                 val vocabularyId = card.vocabularyId

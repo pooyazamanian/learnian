@@ -49,6 +49,7 @@ internal fun PackageDto.toDomain(): LearningPackage {
         title = title,
         description = description,
         category = category.toCategory(),
+        deckKind = deckKind,
         cefrBand = primaryBand,
         cefrBands = resolvedBands,
         levelLabel = levelLabel,

@@ -14,16 +14,22 @@ import com.learnian.review.domain.model.WordReviewData
  */
 sealed interface ReviewIntent : UiIntent {
     /**
-     * Starts today's review session: the server returns the cards and their
-     * order, and the screen walks them one by one.
+     * Starts a review session: the server returns the cards and their order,
+     * optionally scoped to one [deckId] (e.g. the Saved Words pack).
      */
-    data object StartSession : ReviewIntent
+    data class StartSession(
+        val deckId: String? = null,
+        val scope: String? = null,
+    ) : ReviewIntent
 
     /**
      * Starts FSRS-safe free review/self-test over previously studied words,
      * optionally starting at [startWordId]. Never mutates FSRS schedules.
      */
-    data class StartFreeBrowse(val startWordId: String? = null) : ReviewIntent
+    data class StartFreeBrowse(
+        val startWordId: String? = null,
+        val savedOnly: Boolean = false,
+    ) : ReviewIntent
 
     /** Loads the word identified by [wordId] (navigation argument). */
     data class LoadWord(val wordId: String) : ReviewIntent
@@ -67,6 +73,9 @@ data class ReviewState(
     override val errorMessage: String? = null,
     override val supportsCache: Boolean = true,
     val currentWordId: String = "",
+    /** Optional deck/scope filter for the active review session. */
+    val sessionDeckId: String? = null,
+    val sessionScope: String? = null,
     /** Current page of today's server queue; empty outside a session. */
     val sessionCards: List<ReviewQueueCard> = emptyList(),
     val sessionIndex: Int = 0,

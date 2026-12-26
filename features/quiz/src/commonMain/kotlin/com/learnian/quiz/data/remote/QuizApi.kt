@@ -27,8 +27,22 @@ class QuizApi(
     private val client: KtorClientWrapper,
 ) {
 
-    suspend fun fetchSession(): kotlin.Result<QuizSessionDto> {
-        return request { client.get<QuizSessionDto>(urlString = "quiz/session") }
+    suspend fun fetchSession(
+        source: String = "enrolled",
+        deckId: String? = null,
+    ): kotlin.Result<QuizSessionDto> {
+        val params = buildMap<String, Any> {
+            put("source", source.ifBlank { "enrolled" })
+            if (!deckId.isNullOrBlank()) {
+                put("deck_id", deckId)
+            }
+        }
+        return request {
+            client.get<QuizSessionDto>(
+                urlString = "quiz/session",
+                params = params,
+            )
+        }
     }
 
     suspend fun submitAnswer(questionId: String, isCorrect: Boolean): kotlin.Result<Unit> {

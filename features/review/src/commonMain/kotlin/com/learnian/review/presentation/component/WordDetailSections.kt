@@ -45,6 +45,7 @@ import com.learnian.core.view.resources.word_detail_antonyms_title
 import com.learnian.core.view.resources.word_detail_etymology_derivatives
 import com.learnian.core.view.resources.word_detail_examples_count_format
 import com.learnian.core.view.resources.word_detail_no_derivatives
+import com.learnian.core.view.resources.word_detail_other_senses_title
 import com.learnian.core.view.resources.word_detail_section_collocations
 import com.learnian.core.view.resources.word_detail_section_etymology
 import com.learnian.core.view.resources.word_detail_section_meaning
@@ -132,6 +133,64 @@ fun WordDetailMeaningSection(
                         ),
                         color = ClayTheme.colors.textPrimary,
                     )
+                }
+            }
+        }
+
+        if (wordData.senses.size > 1) {
+            Spacer(modifier = Modifier.height(Spacing.Small))
+            Text(
+                text = stringResource(Res.string.word_detail_other_senses_title),
+                style = AppTypography.labelSmall.copy(
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 11.5.sp,
+                ),
+                color = ClayTheme.colors.textSecondary,
+            )
+            wordData.senses.forEach { sense ->
+                ClayCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    backgroundColor = ClayTheme.colors.surfaceSunken,
+                    cornerRadius = AppCorners.Large,
+                    padding = Spacing.Standard,
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.Tiny),
+                    ) {
+                        if (sense.deckTitle.isNotBlank()) {
+                            ClayStatusChip(
+                                text = sense.deckTitle,
+                                style = ClayChipStyle.Resting,
+                                backgroundColor = ClayTheme.colors.secondaryContainer,
+                                textColor = ClayTheme.colors.onSecondaryContainer,
+                                textStyle = AppTypography.labelSmall.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 10.sp,
+                                ),
+                            )
+                        }
+                        if (sense.meanings.isNotEmpty()) {
+                            Text(
+                                text = sense.meanings.joinToString("، "),
+                                style = AppTypography.bodyMedium.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 13.5.sp,
+                                ),
+                                color = ClayTheme.colors.textPrimary,
+                            )
+                        }
+                        if (sense.simpleDefinition.isNotBlank()) {
+                            Text(
+                                text = sense.simpleDefinition,
+                                style = AppTypography.bodySmall.copy(
+                                    fontSize = 11.5.sp,
+                                    lineHeight = 17.sp,
+                                ),
+                                color = ClayTheme.colors.textSecondary,
+                            )
+                        }
+                    }
                 }
             }
         }

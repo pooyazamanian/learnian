@@ -18,6 +18,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.learnian.core.ui.component.button.ClayButton
+import com.learnian.core.ui.component.button.ClayButtonVariant
 import com.learnian.core.ui.component.header.ClayScreenHeader
 import com.learnian.core.ui.component.shimmer.ShimmerBox
 import com.learnian.core.ui.component.shimmer.ShimmerCard
@@ -27,6 +29,7 @@ import com.learnian.core.ui.component.toast.rememberClayToastHostState
 import com.learnian.core.ui.theme.AppPaddings
 import com.learnian.core.ui.theme.Spacing
 import com.learnian.core.view.resources.Res
+import com.learnian.core.view.resources.learning_details_start_quiz
 import com.learnian.core.view.resources.learning_details_title
 import com.learnian.learning.presentation.component.details.PackageActionBar
 import com.learnian.learning.presentation.component.details.PackageHeroCard
@@ -49,6 +52,7 @@ import org.koin.compose.viewmodel.koinViewModel
 fun PackageDetailsScreen(
     packageId: String,
     onBackClick: () -> Unit,
+    onStartPackageQuiz: (String) -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: PackageDetailsViewModel = koinViewModel(),
 ) {
@@ -119,6 +123,15 @@ fun PackageDetailsScreen(
                         viewModel.dispatch(PackageDetailsIntent.SavePlan)
                     },
                 )
+
+                if (details.isEnrolled) {
+                    ClayButton(
+                        text = stringResource(Res.string.learning_details_start_quiz),
+                        onClick = { onStartPackageQuiz(packageId) },
+                        variant = ClayButtonVariant.Primary,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
 
                 PackageTestimonialCard(packageInfo = packageInfo)
 

@@ -55,8 +55,11 @@ class ReviewViewModel(
 
     override fun onIntent(intent: ReviewIntent) {
         when (intent) {
-            is ReviewIntent.StartSession -> startSession()
-            is ReviewIntent.StartFreeBrowse -> startFreeBrowse(intent.startWordId)
+            is ReviewIntent.StartSession -> startSession(intent.deckId, intent.scope)
+            is ReviewIntent.StartFreeBrowse -> startFreeBrowse(
+                startWordId = intent.startWordId,
+                savedOnly = intent.savedOnly,
+            )
             is ReviewIntent.LoadWord -> loadWord(wordId = intent.wordId, force = false)
             is ReviewIntent.RefreshWord -> loadWord(
                 wordId = currentState.currentWordId,
@@ -99,11 +102,11 @@ class ReviewViewModel(
     // Server session
     // ------------------------------------------------------------------
 
-    private fun startSession() {
-        updateState { ReviewState(isLoading = true) }
+    private fun startSession(deckId: String? = null, scope: String? = null) {
+        updateState { ReviewState(isLoading = true, sessionDeckId = deckId, sessionScope = scope) }
 
         launchWithHandler {
-            getReviewQueueUseCase().fold(
+            getReviewQueueUseCase(deckId = deckId, scope = scope).fold(
                 onSuccess = { page ->
                     if (page.cards.isEmpty()) {
                         updateState { copy(isLoading = false) }
@@ -153,7 +156,10 @@ class ReviewViewModel(
         }
 
         launchWithHandler {
-            getReviewQueueUseCase().fold(
+            getReviewQueueUseCase(
+                deckId = currentState.sessionDeckId,
+                scope = currentState.sessionScope,
+            ).fold(
                 onSuccess = { page ->
                     if (page.cards.isEmpty()) {
                         finishSession()
@@ -288,7 +294,7 @@ class ReviewViewModel(
     // FSRS-safe free browse & self-test
     // ------------------------------------------------------------------
 
-    private fun startFreeBrowse(startWordId: String?) {
+    private fun startFreeBrowse(startWordId: String?, savedOnly: Boolean = false) {
         updateState {
             ReviewState(
                 isLoading = true,
@@ -299,7 +305,7 @@ class ReviewViewModel(
         }
 
         launchWithHandler {
-            getFreeBrowseWordIdsUseCase(startWordId).fold(
+            getFreeBrowseWordIdsUseCase(startWordId = startWordId, savedOnly = savedOnly).fold(
                 onSuccess = { wordIds ->
                     if (wordIds.isEmpty()) {
                         updateState { copy(isLoading = false) }

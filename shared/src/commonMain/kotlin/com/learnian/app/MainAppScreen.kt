@@ -303,7 +303,7 @@ fun MainAppScreen(
                                     openInnerRoute(AppRoute.WordReview())
                                 },
                                 onNavigateToQuiz = {
-                                    openInnerRoute(AppRoute.Quiz)
+                                    openInnerRoute(AppRoute.Quiz())
                                 },
                             )
                             MainBottomTab.Services -> LearningScreen(
@@ -316,7 +316,7 @@ fun MainAppScreen(
                                     openInnerRoute(AppRoute.PackageDetails(packageId))
                                 },
                                 onStartStudy = {
-                                    openInnerRoute(AppRoute.Quiz)
+                                    openInnerRoute(AppRoute.Quiz())
                                 },
                             )
                             MainBottomTab.Wallet -> ReviewHubScreen(
@@ -330,10 +330,27 @@ fun MainAppScreen(
                                         AppRoute.WordReview(wordId = wordId, freeBrowse = true),
                                     )
                                 },
+                                onStartSavedReview = {
+                                    openInnerRoute(
+                                        AppRoute.WordReview(freeBrowse = true, scope = "saved"),
+                                    )
+                                },
                                 onStartFreeBrowse = {
                                     openInnerRoute(
                                         AppRoute.WordReview(freeBrowse = true),
                                     )
+                                },
+                                onStartSavedQuiz = {
+                                    openInnerRoute(AppRoute.Quiz(source = "saved"))
+                                },
+                                onOpenLearningPacks = {
+                                    val learnIndex = tabs.indexOf(MainBottomTab.Services)
+                                    if (learnIndex >= 0) {
+                                        onTabChanged?.invoke(AppRoute.MainApp.Services)
+                                        coroutineScope.launch {
+                                            pagerState.animateScrollToPage(learnIndex)
+                                        }
+                                    }
                                 },
                             )
                             MainBottomTab.Profile -> StatsScreen(

@@ -37,13 +37,20 @@ class QuizViewModel(
 ) : BaseViewModel<QuizState, QuizIntent, QuizEffect>(QuizState()) {
 
     private var sessionStartedAt: TimeMark? = null
-
-    init {
-        dispatch(QuizIntent.LoadSession)
-    }
+    private var sessionSource: String = "enrolled"
+    private var sessionDeckId: String? = null
 
     override fun onIntent(intent: QuizIntent) {
         when (intent) {
+            is QuizIntent.Configure -> {
+                sessionSource = intent.source
+                sessionDeckId = intent.deckId
+                // Reset stale session data so switching between daily and saved quiz
+                // never flashes or reuses questions from the previous source.
+                updateState { QuizState(isLoading = true) }
+                loadSession()
+            }
+
             QuizIntent.LoadSession,
             QuizIntent.Refresh,
             -> loadSession()
@@ -63,7 +70,7 @@ class QuizViewModel(
         updateState { copy(isLoading = true, errorMessage = null) }
 
         launchWithHandler {
-            getQuizSession().fold(
+            getQuizSession(source = sessionSource, deckId = sessionDeckId).fold(
                 onSuccess = { session ->
                     if (session.questions.isEmpty()) {
                         updateState { copy(isLoading = false) }

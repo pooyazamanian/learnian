@@ -313,6 +313,8 @@
     <string name="review_saved_banner_minutes_format">%1$d min</string>
     <string name="review_saved_banner_words_format">%1$d words</string>
     <string name="review_saved_banner_start">Start now</string>
+    <string name="review_saved_banner_quiz">Quiz saved words</string>
+    <string name="review_saved_add_pack">Add Saved Pack to Learning</string>
     <string name="review_saved_list_title">Saved words list</string>
     <string name="review_saved_end">End of saved words</string>
     <string name="review_saved_empty">You have not saved a word yet</string>
@@ -331,6 +333,7 @@
     <string name="word_detail_pos_noun">Noun</string>
     <string name="word_detail_pos_adj">Adjective</string>
     <string name="word_detail_section_meaning">Practical &amp; Lexical Meaning</string>
+    <string name="word_detail_other_senses_title">Meanings across packs</string>
     <string name="word_detail_simple_english">SIMPLE ENGLISH</string>
     <string name="word_detail_section_mnemonic">Smart AI Coding &amp; Mnemonic</string>
     <string name="word_detail_tag_ai_coding">AI Coding</string>
@@ -353,10 +356,10 @@
     <string name="review_session_done">Today's review is finished.</string>
     <string name="review_show_answer">Show answer</string>
     <string name="review_front_recall_hint">Recall the answer in your head, then tap Show answer</string>
-    <string name="review_mode_word_to_fa">English → Persian</string>
-    <string name="review_mode_fa_to_word">Persian → English</string>
-    <string name="review_mode_word_to_en">English → Definition</string>
-    <string name="review_mode_en_to_word">Definition → English</string>
+    <string name="review_mode_term_to_meaning">Term → Meaning</string>
+    <string name="review_mode_meaning_to_term">Meaning → Term</string>
+    <string name="review_mode_term_to_definition">Term → Definition</string>
+    <string name="review_mode_definition_to_term">Definition → Term</string>
     <string name="review_again_requeued">Added to the end of this session to review again.</string>
     <string name="review_free_browse_button">Free review (no FSRS change)</string>
     <string name="review_free_browse_badge">Free review • FSRS schedule unchanged</string>
@@ -560,6 +563,7 @@
     <string name="learning_details_testimonial_title">Top ranker experience</string>
     <string name="learning_details_price_free">Free</string>
     <string name="learning_details_enroll">Add to my plan</string>
+    <string name="learning_details_start_quiz">Quiz this pack</string>
     <string name="learning_details_enrolled">This package is in your plan</string>
     <string name="learning_details_enrolled_action">Package settings</string>
     <string name="learning_details_enrolled_success">The package was added to the daily plan</string>

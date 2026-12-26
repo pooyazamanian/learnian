@@ -45,10 +45,10 @@ import com.learnian.core.view.resources.review_context_sentence_label
 import com.learnian.core.view.resources.review_front_recall_hint
 import com.learnian.core.view.resources.review_meaning_label
 import com.learnian.core.view.resources.review_mnemonic_label
-import com.learnian.core.view.resources.review_mode_en_to_word
-import com.learnian.core.view.resources.review_mode_fa_to_word
-import com.learnian.core.view.resources.review_mode_word_to_en
-import com.learnian.core.view.resources.review_mode_word_to_fa
+import com.learnian.core.view.resources.review_mode_definition_to_term
+import com.learnian.core.view.resources.review_mode_meaning_to_term
+import com.learnian.core.view.resources.review_mode_term_to_definition
+import com.learnian.core.view.resources.review_mode_term_to_meaning
 import com.learnian.core.view.resources.review_synonyms_label
 import com.learnian.core.view.resources.review_view_full_detail
 import com.learnian.core.view.resources.word_detail_audio_uk
@@ -75,12 +75,15 @@ fun ReviewCardContent(
     cardMode: String = "",
     promptOverride: String? = null,
 ) {
-    val isReversePrompt = cardMode == "fa_to_word" || cardMode == "en_to_word"
+    val isReversePrompt = cardMode == "meaning_to_term" ||
+        cardMode == "definition_to_term" ||
+        cardMode == "fa_to_word" ||
+        cardMode == "en_to_word"
     val modeLabel = when (cardMode) {
-        "word_to_fa" -> stringResource(Res.string.review_mode_word_to_fa)
-        "fa_to_word" -> stringResource(Res.string.review_mode_fa_to_word)
-        "word_to_en" -> stringResource(Res.string.review_mode_word_to_en)
-        "en_to_word" -> stringResource(Res.string.review_mode_en_to_word)
+        "term_to_meaning", "word_to_fa" -> stringResource(Res.string.review_mode_term_to_meaning)
+        "meaning_to_term", "fa_to_word" -> stringResource(Res.string.review_mode_meaning_to_term)
+        "term_to_definition", "word_to_en" -> stringResource(Res.string.review_mode_term_to_definition)
+        "definition_to_term", "en_to_word" -> stringResource(Res.string.review_mode_definition_to_term)
         else -> ""
     }
 

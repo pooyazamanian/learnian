@@ -90,13 +90,18 @@ class AppNavigator(private val controller: NavController<AppRoute>) {
     /**
      * Opens the daily review session, or one word when [wordId] is given.
      */
-    fun toWordReview(wordId: String? = null) = navigateTo(AppRoute.WordReview(wordId))
+    fun toWordReview(
+        wordId: String? = null,
+        deckId: String? = null,
+        scope: String? = null,
+    ) = navigateTo(AppRoute.WordReview(wordId = wordId, deckId = deckId, scope = scope))
 
     /** Opens the in-depth detail of [wordId]. */
     fun toWordDetail(wordId: String) = navigateTo(AppRoute.WordDetail(wordId))
 
-    /** Opens the daily vocabulary quiz. */
-    fun toQuiz() = navigateTo(AppRoute.Quiz)
+    /** Opens the vocabulary quiz (default: enrolled words, or `"saved"`). */
+    fun toQuiz(source: String = "enrolled", deckId: String? = null) =
+        navigateTo(AppRoute.Quiz(source = source, deckId = deckId))
 
     /** Opens the detail/enrollment screen of a learning package. */
     fun toPackageDetails(packageId: String) = navigateTo(AppRoute.PackageDetails(packageId))

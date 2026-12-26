@@ -10,4 +10,11 @@ class GetReviewQueueUseCase(
     override suspend operator fun invoke(): Result<ReviewQueuePage> {
         return repository.getReviewQueue()
     }
+
+    suspend operator fun invoke(
+        deckId: String? = null,
+        scope: String? = null,
+    ): Result<ReviewQueuePage> {
+        return repository.getReviewQueue(deckId = deckId, scope = scope)
+    }
 }

@@ -31,8 +31,10 @@ import com.learnian.core.view.resources.Res
 import com.learnian.core.view.resources.ic_bookmark
 import com.learnian.core.view.resources.review_dictionary_empty
 import com.learnian.core.view.resources.review_percent_format
+import com.learnian.core.view.resources.review_saved_add_pack
 import com.learnian.core.view.resources.review_saved_banner_desc
 import com.learnian.core.view.resources.review_saved_banner_minutes_format
+import com.learnian.core.view.resources.review_saved_banner_quiz
 import com.learnian.core.view.resources.review_saved_banner_start
 import com.learnian.core.view.resources.review_saved_banner_title
 import com.learnian.core.view.resources.review_saved_banner_words_format
@@ -66,7 +68,9 @@ fun ReviewSavedSection(
     onQueryChange: (String) -> Unit,
     onToggleSaved: (String) -> Unit,
     onWordClick: (String) -> Unit,
-    onStartReview: (String) -> Unit,
+    onStartReview: () -> Unit,
+    onStartQuiz: () -> Unit = {},
+    onOpenLearningPacks: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val savedWords = library.savedWordsFor(tag = tag, query = query)
@@ -95,6 +99,14 @@ fun ReviewSavedSection(
                     onValueChange = onQueryChange,
                     placeholder = stringResource(Res.string.review_saved_search_placeholder),
                 )
+                ClayButton(
+                    text = stringResource(Res.string.review_saved_add_pack),
+                    onClick = onOpenLearningPacks,
+                    modifier = Modifier.fillMaxWidth(),
+                    variant = ClayButtonVariant.Secondary,
+                    cornerRadius = AppCorners.Large,
+                    contentPadding = PaddingValues(vertical = Spacing.Standard),
+                )
             }
         }
 
@@ -120,12 +132,8 @@ fun ReviewSavedSection(
                 minutes = library.savedReviewMinutes(),
                 wordsCount = allSaved.size,
                 masteryPercent = averageMastery,
-                onStartReview = {
-                    // Start with the weakest card so the session is immediately useful.
-                    allSaved.minByOrNull { it.masteryPercent }?.let { word ->
-                        onStartReview(word.wordId)
-                    }
-                },
+                onStartReview = onStartReview,
+                onStartQuiz = onStartQuiz,
             )
 
             Row(
@@ -189,6 +197,7 @@ private fun SavedReviewBanner(
     wordsCount: Int,
     masteryPercent: Int,
     onStartReview: () -> Unit,
+    onStartQuiz: () -> Unit,
 ) {
     ClayCard(
         modifier = Modifier.fillMaxWidth(),
@@ -230,14 +239,27 @@ private fun SavedReviewBanner(
                 )
             }
 
-            ClayButton(
-                text = stringResource(Res.string.review_saved_banner_start),
-                onClick = onStartReview,
+            Row(
                 modifier = Modifier.fillMaxWidth(),
-                variant = ClayButtonVariant.Surface,
-                cornerRadius = AppCorners.Large,
-                contentPadding = PaddingValues(vertical = Spacing.Standard),
-            )
+                horizontalArrangement = Arrangement.spacedBy(Spacing.Small),
+            ) {
+                ClayButton(
+                    text = stringResource(Res.string.review_saved_banner_start),
+                    onClick = onStartReview,
+                    modifier = Modifier.weight(1f),
+                    variant = ClayButtonVariant.Surface,
+                    cornerRadius = AppCorners.Large,
+                    contentPadding = PaddingValues(vertical = Spacing.Standard),
+                )
+                ClayButton(
+                    text = stringResource(Res.string.review_saved_banner_quiz),
+                    onClick = onStartQuiz,
+                    modifier = Modifier.weight(1f),
+                    variant = ClayButtonVariant.Surface,
+                    cornerRadius = AppCorners.Large,
+                    contentPadding = PaddingValues(vertical = Spacing.Standard),
+                )
+            }
         }
     }
 }

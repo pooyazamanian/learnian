@@ -70,17 +70,28 @@ fun WordReviewScreen(
     onNavigateToWordDetail: (String) -> Unit,
     modifier: Modifier = Modifier,
     freeBrowse: Boolean = false,
-    viewModel: ReviewViewModel = koinViewModel(),
+    deckId: String? = null,
+    scope: String? = null,
+    viewModel: ReviewViewModel = koinViewModel(
+        key = "review-${wordId.orEmpty()}-$freeBrowse-${deckId.orEmpty()}-${scope.orEmpty()}",
+    ),
 ) {
     val state by viewModel.uiState.collectAsState()
     val toastHostState = rememberClayToastHostState()
     val toastScope = rememberCoroutineScope()
 
-    LaunchedEffect(wordId, freeBrowse) {
+    LaunchedEffect(wordId, freeBrowse, deckId, scope) {
+        val isSavedOnly = scope == "saved"
         when {
-            freeBrowse -> viewModel.dispatch(ReviewIntent.StartFreeBrowse(wordId))
-            wordId == null -> viewModel.dispatch(ReviewIntent.StartSession)
-            else -> viewModel.dispatch(ReviewIntent.StartFreeBrowse(wordId))
+            freeBrowse -> viewModel.dispatch(
+                ReviewIntent.StartFreeBrowse(startWordId = wordId, savedOnly = isSavedOnly),
+            )
+            wordId == null -> viewModel.dispatch(
+                ReviewIntent.StartSession(deckId = deckId, scope = scope),
+            )
+            else -> viewModel.dispatch(
+                ReviewIntent.StartFreeBrowse(startWordId = wordId, savedOnly = isSavedOnly),
+            )
         }
     }
 
@@ -108,10 +119,17 @@ fun WordReviewScreen(
         toastHostState = toastHostState,
         onRefresh = { viewModel.dispatch(ReviewIntent.RefreshWord) },
         onRetry = {
+            val isSavedOnly = scope == "saved"
             when {
-                freeBrowse -> viewModel.dispatch(ReviewIntent.StartFreeBrowse(wordId))
-                wordId == null -> viewModel.dispatch(ReviewIntent.StartSession)
-                else -> viewModel.dispatch(ReviewIntent.StartFreeBrowse(wordId))
+                freeBrowse -> viewModel.dispatch(
+                    ReviewIntent.StartFreeBrowse(startWordId = wordId, savedOnly = isSavedOnly),
+                )
+                wordId == null -> viewModel.dispatch(
+                    ReviewIntent.StartSession(deckId = deckId, scope = scope),
+                )
+                else -> viewModel.dispatch(
+                    ReviewIntent.StartFreeBrowse(startWordId = wordId, savedOnly = isSavedOnly),
+                )
             }
         },
         loadingContent = { WordReviewSkeleton() },

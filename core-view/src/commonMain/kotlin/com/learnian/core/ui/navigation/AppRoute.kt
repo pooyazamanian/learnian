@@ -49,13 +49,18 @@ sealed class AppRoute {
     data class WordReview(
         val wordId: String? = null,
         val freeBrowse: Boolean = false,
+        val deckId: String? = null,
+        val scope: String? = null,
     ) : AppRoute()
 
     /** In-depth word detail pushed from the review hub or a review card. */
     data class WordDetail(val wordId: String) : AppRoute()
 
-    /** Daily vocabulary quiz (all five question formats). */
-    data object Quiz : AppRoute()
+    /** Vocabulary quiz (`source`: `"enrolled"` or `"saved"`). */
+    data class Quiz(
+        val source: String = "enrolled",
+        val deckId: String? = null,
+    ) : AppRoute()
 
     /** Learning package detail (enrollment) and its study settings. */
     data class PackageDetails(val packageId: String) : AppRoute()

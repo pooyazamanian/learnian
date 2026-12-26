@@ -60,11 +60,24 @@ class ReviewApi(
      * Reads today's queue. The order and the review direction belong to the
      * server; the app never builds its own list.
      */
-    suspend fun fetchQueue(limit: Int = QUEUE_LIMIT): kotlin.Result<ReviewQueueDto> {
+    suspend fun fetchQueue(
+        limit: Int = QUEUE_LIMIT,
+        deckId: String? = null,
+        scope: String? = null,
+    ): kotlin.Result<ReviewQueueDto> {
+        val params = buildMap<String, Any> {
+            put("limit", limit)
+            if (!deckId.isNullOrBlank()) {
+                put("deck_id", deckId)
+            }
+            if (!scope.isNullOrBlank()) {
+                put("scope", scope)
+            }
+        }
         return request {
             client.get<ReviewQueueDto>(
                 urlString = QUEUE_PATH,
-                params = mapOf("limit" to limit),
+                params = params,
             )
         }
     }

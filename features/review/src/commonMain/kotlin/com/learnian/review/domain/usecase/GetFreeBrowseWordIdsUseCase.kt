@@ -14,12 +14,22 @@ class GetFreeBrowseWordIdsUseCase(
     private val repository: ReviewRepository,
 ) : BaseUseCase<String?, Result<List<String>>> {
 
-    override suspend fun invoke(params: String?): Result<List<String>> {
+    override suspend fun invoke(params: String?): Result<List<String>> =
+        invoke(startWordId = params, savedOnly = false)
+
+    suspend operator fun invoke(
+        startWordId: String?,
+        savedOnly: Boolean,
+    ): Result<List<String>> {
         return repository.getLibrary().map { library ->
-            val studied = library.words.filter { it.reviewCount > 0 }
-            val source = if (studied.isNotEmpty()) studied else library.words
+            val source = if (savedOnly) {
+                library.savedWords
+            } else {
+                val studied = library.words.filter { it.reviewCount > 0 }
+                if (studied.isNotEmpty()) studied else library.words
+            }
             val orderedIds = source.map { it.wordId }.distinct().toMutableList()
-            val startId = params?.takeIf { it.isNotBlank() }
+            val startId = startWordId?.takeIf { it.isNotBlank() }
             if (startId != null) {
                 orderedIds.remove(startId)
                 orderedIds.add(0, startId)

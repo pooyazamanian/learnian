@@ -33,6 +33,19 @@ data class WordDetailDto(
     @SerialName("fsrs_intervals") val fsrsIntervals: FsrsIntervalsDto? = null,
     @SerialName("is_bookmarked") val isBookmarked: Boolean? = null,
     @SerialName("sense_id") val senseId: String? = null,
+    val senses: List<WordSenseDto>? = null,
+)
+
+@Serializable
+data class WordSenseDto(
+    @SerialName("sense_id") val senseId: String? = null,
+    @SerialName("deck_id") val deckId: String? = null,
+    @SerialName("deck_title") val deckTitle: String? = null,
+    val position: Int? = null,
+    @SerialName("english_definition") val englishDefinition: String? = null,
+    @SerialName("simple_english_definition") val simpleEnglishDefinition: String? = null,
+    @SerialName("persian_meanings") val persianMeanings: List<String>? = null,
+    @SerialName("context_sentence") val contextSentence: ContextSentenceDto? = null,
 )
 
 @Serializable

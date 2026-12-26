@@ -26,7 +26,10 @@ interface ReviewRepository : BaseRepository<WordReviewData> {
      * Loads the next page of today's review queue exactly as the server ordered it,
      * along with how many additional cards remain due after this page.
      */
-    suspend fun getReviewQueue(): Result<ReviewQueuePage>
+    suspend fun getReviewQueue(
+        deckId: String? = null,
+        scope: String? = null,
+    ): Result<ReviewQueuePage>
 
     /**
      * Grades one queue card, so the server can schedule it and report the next

@@ -67,12 +67,18 @@ private const val COMPLETION_TOAST_HOLD_MS = 1_200L
 fun QuizScreen(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: QuizViewModel = koinViewModel(),
+    source: String = "enrolled",
+    deckId: String? = null,
+    viewModel: QuizViewModel = koinViewModel(key = "quiz-$source-${deckId.orEmpty()}"),
 ) {
     val state by viewModel.uiState.collectAsState()
     val toastHostState = rememberClayToastHostState()
     val toastScope = rememberCoroutineScope()
     val scrollState = rememberScrollState()
+
+    LaunchedEffect(source, deckId) {
+        viewModel.dispatch(QuizIntent.Configure(source = source, deckId = deckId))
+    }
 
     LaunchedEffect(viewModel) {
         viewModel.effect.collect { effect ->

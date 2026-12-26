@@ -30,6 +30,20 @@ data class WordReviewData(
     val isBookmarked: Boolean = false,
     /** The meaning this page describes; a grade is sent against it. */
     val senseId: String? = null,
+    /** All meanings of this word across accessible packs (dictionary view). */
+    val senses: List<WordSenseInfo> = emptyList(),
+)
+
+@Serializable
+data class WordSenseInfo(
+    val senseId: String,
+    val deckId: String,
+    val deckTitle: String = "",
+    val position: Int = 0,
+    val meanings: List<String> = emptyList(),
+    val simpleDefinition: String = "",
+    val exampleText: String = "",
+    val exampleTranslation: String = "",
 )
 
 @Serializable

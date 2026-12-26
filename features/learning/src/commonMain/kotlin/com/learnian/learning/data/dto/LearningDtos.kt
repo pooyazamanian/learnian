@@ -19,6 +19,7 @@ data class PackageDto(
     val title: String = "",
     val description: String = "",
     val category: String = "general",
+    @SerialName("deck_kind") val deckKind: String = "curated",
     @SerialName("cefr_band") val cefrBand: String = "b1",
     @SerialName("cefr_bands") val cefrBands: List<String> = emptyList(),
     @SerialName("level_label") val levelLabel: String = "",

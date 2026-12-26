@@ -18,8 +18,11 @@ class QuizRepositoryImpl(
     private val api: QuizApi,
 ) : QuizRepository {
 
-    override suspend fun getSession(): Result<QuizSession> {
-        return api.fetchSession().map { dto -> dto.toDomain() }
+    override suspend fun getSession(
+        source: String,
+        deckId: String?,
+    ): Result<QuizSession> {
+        return api.fetchSession(source = source, deckId = deckId).map { dto -> dto.toDomain() }
     }
 
     override suspend fun submitAnswer(questionId: String, isCorrect: Boolean): Result<Unit> {

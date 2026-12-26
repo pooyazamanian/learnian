@@ -4,7 +4,7 @@ description: Comprehensive architecture, design system, and clean code guideline
 license: Complete terms in LICENSE.txt
 metadata:
   author: Learnyan Engineering
-  last-updated: '2026-12-20'
+  last-updated: '2026-12-21'
   keywords:
   - kmp
   - compose-multiplatform
@@ -521,6 +521,26 @@ interface BaseFlowUseCase<in Params, out ReturnType> {
 - **Multiplatform-first widgets**: Business logic (`WidgetMood`, `WidgetSnapshot`, `WidgetRepository` implementing `BaseRepository`, `ResolveWidgetDisplayUseCase` implementing `BaseUseCase`) and in-app Compose preview cards (`LearnianWidgetCards`) live in `:features:widget:commonMain`.
 - **Android Glance + 3D Clay Artwork**: Android home-screen widgets use Jetpack Glance with `SizeMode.Exact` (zero XML widget layouts and zero widget assets in `androidApp/src/main/res/`). All 3D polymer-clay mascot & brand assets (`ic_learnian_logo`, `lurn_emblem`, `mascot_mood_{happy,ready,waiting,angry}`) live in `:core-view/src/commonMain/composeResources/drawable/`. Never use raw emojis in widget UI—always render real 3D clay drawables.
 - **Platform Reminders (`:core-system`)**: `StudyReminderController` schedules a rolling 7-day device Calendar event series plus local AlarmManager notifications, updated via `UpdateStudyReminderUseCase` and `ReminderTimeBottomSheet`.
+
+### 12.2. Pluggable Analytics, Crashlytics, Performance & Push Notifications
+- **Provider-agnostic Analytics (`:core-system`)**: Feature ViewModels MUST NEVER import Firebase, AdTrace, or Metrix SDKs directly. Always use `Analytics.track(AnalyticsEvent.*)`, `Analytics.trackScreen(...)`, `Analytics.setUserId(...)`, and `Analytics.setUserProperty(AnalyticsUserProperty.*, ...)`. Register/swap vendor SDKs only in `MainApplication.kt` (Android) and `iOSApp.swift` (iOS via `AnalyticsBridge`).
+- **Automatic `AppRoute` Screen Tracking**: Automatic OS screen reporting is disabled (`google_analytics_automatic_screen_reporting_enabled=false`, `FirebaseAutomaticScreenReportingEnabled=false`). `App.kt` logs `currentRoute::class.simpleName` directly. Keep `-keepnames class com.learnian.core.ui.navigation.AppRoute` and `AppRoute$**` in `androidApp/proguard-rules.pro` so R8 never obfuscates screen names.
+- **Reinstall-Safe Identity (Zero Raw PII)**: Never send raw phone numbers to analytics providers. Use backend `user_id` as `setUserId` and `IdentityHasher.hashPhone(...)` (pure-Kotlin SHA-256) for `AnalyticsUserProperty.IDENTITY_HASH`, plus `first_install`, `first_login`, `returning_login`, `store_channel`, and `install_abi`.
+- **Network Performance (`:core-network`)**: Firebase Performance auto-instruments OkHttp (Android) and URLSession (iOS). `HttpPerformancePlugin` stays a zero-cost no-op until a custom `NetworkPerformanceProvider` (e.g. OpenTelemetry/Sentry) is registered.
+- **FCM Push Token Sync**: `PushNotificationManager` persists a stable `device_id`, syncs rotated FCM tokens immediately on `onNewToken` (eagerly attached via `PushTokenBridge.initSync()`), verifies server status via `GET /notifications/devices/status` (excluded from GET cache), and only activates the Settings toggle after server confirmation (`200 OK`).
+- **Store Flavors & ABI Splits (`androidApp/build.gradle.kts`)**:
+  - Flavors (`dimension = "store"`): `bazaar`, `myket`, `play`, `direct` — all share `applicationId = "com.lurnian.app"` and expose `STORE_CHANNEL` via `BuildConfig` + manifest placeholder.
+  - ABI splits: `armeabi-v7a` (offset `1`), `arm64-v8a` (offset `2`), `universal` (offset `0`, ARM32+ARM64 only — `lib/x86/**` & `lib/x86_64/**` excluded) with formula `baseVersionCode * 10 + abiOffset` so 32-bit devices never receive fake updates for ARM64 builds.
+  - Backend `platform/version-check` receives the logical `base_version_code` from manifest metadata (`com.lurnian.base_version_code`).
+
+### 12.3. R8 / ProGuard Rules (`androidApp/proguard-rules.pro`)
+- Release builds run R8 full mode (`isMinifyEnabled = true`, `isShrinkResources = true`, `proguard-android-optimize.txt`).
+- NEVER add broad `-keep class androidx.compose.** { *; }`, `-keep class io.ktor.** { *; }`, or `-keep class com.learnian.**.model.** { *; }` rules. Keep only Crashlytics attributes, `AppRoute` names (`-keepnames`), conditional `-if @kotlinx.serialization.Serializable` rules, and targeted `-dontwarn`s.
+
+### 12.4. Scoped Review/Quiz Routes, Keyed ViewModels & Multi-Sense Word Detail
+- **Keyed `koinViewModel` for parameterized pushed screens**: `AnimatedNavHost` shares one `ViewModelStoreOwner`, so screens accepting scope parameters (`QuizScreen(source, deckId)` and `WordReviewScreen(wordId, freeBrowse, deckId, scope)`) MUST pass a scope-specific `key` to `koinViewModel(key = ...)` so saved-words and per-pack sessions never reuse stale ViewModel state.
+- **Language-agnostic review modes**: `ReviewQueueCard` and `ReviewCardContent` consume generic backend modes (`term_to_meaning`, `meaning_to_term`, `term_to_definition`, `definition_to_term`) with legacy fallback support (`word_to_fa`, `fa_to_word`, `word_to_en`, `en_to_word`).
+- **Dynamic Saved Words & Multi-Sense Dictionary**: `LearningPackage.deckKind` (`"saved_collection"`) is rendered in Discovery even at 0 words; `WordReviewData.senses` renders all pack meanings (with `deckTitle`) in `WordDetailSections`; Saved tab browse uses `GetFreeBrowseWordIdsUseCase(savedOnly = true)`.
 
 ---
 

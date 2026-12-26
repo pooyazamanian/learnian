@@ -72,6 +72,7 @@ data class QuizState(
 }
 
 sealed interface QuizIntent : UiIntent {
+    data class Configure(val source: String = "enrolled", val deckId: String? = null) : QuizIntent
     data object LoadSession : QuizIntent
     data object Refresh : QuizIntent
     data class SelectOption(val optionId: String) : QuizIntent

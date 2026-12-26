@@ -22,7 +22,10 @@ data class ReviewQueueCard(
     val answer: String = "",
     val state: String = "",
 ) {
-    /** True when the front shows the meaning/definition and the learner recalls the English word. */
+    /** True when the front shows the meaning/definition and the learner recalls the term. */
     val isReversePrompt: Boolean
-        get() = mode == "fa_to_word" || mode == "en_to_word"
+        get() = mode == "meaning_to_term" ||
+            mode == "definition_to_term" ||
+            mode == "fa_to_word" ||
+            mode == "en_to_word"
 }

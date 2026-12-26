@@ -13,4 +13,9 @@ class GetQuizSessionUseCase(
 
     override suspend fun invoke(): Result<QuizSession> =
         repository.getSession()
+
+    suspend operator fun invoke(
+        source: String = "enrolled",
+        deckId: String? = null,
+    ): Result<QuizSession> = repository.getSession(source = source, deckId = deckId)
 }

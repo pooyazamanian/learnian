@@ -220,6 +220,8 @@ fun App() {
                             WordReviewScreen(
                                 wordId = route.wordId,
                                 freeBrowse = route.freeBrowse,
+                                deckId = route.deckId,
+                                scope = route.scope,
                                 onBackClick = { navigator.back() },
                                 onNavigateToWordDetail = { wordId ->
                                     navigator.toWordDetail(wordId)
@@ -236,6 +238,8 @@ fun App() {
 
                         is AppRoute.Quiz -> {
                             QuizScreen(
+                                source = route.source,
+                                deckId = route.deckId,
                                 onBackClick = { navigator.back() },
                             )
                         }
@@ -244,6 +248,9 @@ fun App() {
                             PackageDetailsScreen(
                                 packageId = route.packageId,
                                 onBackClick = { navigator.back() },
+                                onStartPackageQuiz = { pkgId ->
+                                    navigator.toQuiz(source = "enrolled", deckId = pkgId)
+                                },
                             )
                         }
 

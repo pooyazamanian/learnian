@@ -313,6 +313,8 @@
     <string name="review_saved_banner_minutes_format">%1$d دقیقه</string>
     <string name="review_saved_banner_words_format">%1$d لغت</string>
     <string name="review_saved_banner_start">شروع کنید</string>
+    <string name="review_saved_banner_quiz">آزمون ذخیره‌شده‌ها</string>
+    <string name="review_saved_add_pack">افزودن به بسته‌های یادگیری</string>
     <string name="review_saved_list_title">فهرست واژگان ذخیره‌شده</string>
     <string name="review_saved_end">پایان فهرست لغات ذخیره‌شده</string>
     <string name="review_saved_empty">هنوز واژه‌ای ذخیره نکرده‌ای</string>
@@ -331,6 +333,7 @@
     <string name="word_detail_pos_noun">اسم (Noun)</string>
     <string name="word_detail_pos_adj">صفت (Adjective)</string>
     <string name="word_detail_section_meaning">معنای کاربردی و واژگانی</string>
+    <string name="word_detail_other_senses_title">معانی در بسته‌های مختلف</string>
     <string name="word_detail_simple_english">SIMPLE ENGLISH</string>
     <string name="word_detail_section_mnemonic">ترفند هوشمند کدینگ و تجسم ذهنی</string>
     <string name="word_detail_tag_ai_coding">AI کدینگ</string>
@@ -353,10 +356,10 @@
     <string name="review_session_done">مرور امروز تمام شد.</string>
     <string name="review_show_answer">نمایش جواب</string>
     <string name="review_front_recall_hint">ابتدا پاسخ را در ذهن خود بیاورید، سپس دکمه نمایش جواب را بزنید</string>
-    <string name="review_mode_word_to_fa">انگلیسی ← فارسی</string>
-    <string name="review_mode_fa_to_word">فارسی ← انگلیسی</string>
-    <string name="review_mode_word_to_en">انگلیسی ← تعریف</string>
-    <string name="review_mode_en_to_word">تعریف ← انگلیسی</string>
+    <string name="review_mode_term_to_meaning">واژه ← معنی</string>
+    <string name="review_mode_meaning_to_term">معنی ← واژه</string>
+    <string name="review_mode_term_to_definition">واژه ← تعریف</string>
+    <string name="review_mode_definition_to_term">تعریف ← واژه</string>
     <string name="review_again_requeued">برای تکرار مجدد به انتهای همین جلسه اضافه شد.</string>
     <string name="review_free_browse_button">بازبینی آزاد واژگان (بدون تغییر FSRS)</string>
     <string name="review_free_browse_badge">بازبینی آزاد • بدون تغییر برنامه FSRS</string>
@@ -560,6 +563,7 @@
     <string name="learning_details_testimonial_title">تجربه رتبه‌های برتر</string>
     <string name="learning_details_price_free">رایگان</string>
     <string name="learning_details_enroll">افزودن به برنامه من</string>
+    <string name="learning_details_start_quiz">آزمون از این بسته</string>
     <string name="learning_details_enrolled">این بسته در برنامه شماست</string>
     <string name="learning_details_enrolled_action">تنظیمات این بسته</string>
     <string name="learning_details_enrolled_success">بسته به برنامه امروز شما اضافه شد</string>

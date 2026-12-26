@@ -9,6 +9,7 @@ import com.learnian.review.data.dto.WordDetailDto
 import com.learnian.review.data.dto.WordEtymologyDto
 import com.learnian.review.data.dto.WordExampleDto
 import com.learnian.review.data.dto.WordMnemonicDto
+import com.learnian.review.data.dto.WordSenseDto
 import com.learnian.review.domain.model.ContextSentence
 import com.learnian.review.domain.model.FsrsIntervals
 import com.learnian.review.domain.model.ReviewProgressInfo
@@ -18,6 +19,7 @@ import com.learnian.review.domain.model.WordEtymology
 import com.learnian.review.domain.model.WordExample
 import com.learnian.review.domain.model.WordMnemonic
 import com.learnian.review.domain.model.WordReviewData
+import com.learnian.review.domain.model.WordSenseInfo
 
 /**
  * Maps a wire payload to the UI-facing domain model, tolerant of missing fields.
@@ -46,8 +48,20 @@ fun WordDetailDto.toDomain(requestedWordId: String): WordReviewData {
         fsrsIntervals = fsrsIntervals?.toDomain() ?: FsrsIntervals("", "", "", ""),
         isBookmarked = isBookmarked ?: false,
         senseId = senseId?.takeIf { it.isNotBlank() },
+        senses = senses.orEmpty().map { it.toDomain() },
     )
 }
+
+private fun WordSenseDto.toDomain(): WordSenseInfo = WordSenseInfo(
+    senseId = senseId.orEmpty(),
+    deckId = deckId.orEmpty(),
+    deckTitle = deckTitle.orEmpty(),
+    position = position ?: 0,
+    meanings = persianMeanings.orEmpty(),
+    simpleDefinition = simpleEnglishDefinition ?: englishDefinition.orEmpty(),
+    exampleText = contextSentence?.englishText.orEmpty(),
+    exampleTranslation = contextSentence?.persianText.orEmpty(),
+)
 
 private fun ContextSentenceDto.toDomain(): ContextSentence = ContextSentence(
     englishText = englishText.orEmpty(),

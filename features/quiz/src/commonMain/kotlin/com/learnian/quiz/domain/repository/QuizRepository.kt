@@ -14,7 +14,10 @@ interface QuizRepository : BaseRepository<QuizSession> {
         get() = ResourceKey("quiz_session")
 
     /** Loads a fresh daily quiz round from the backend. */
-    suspend fun getSession(): Result<QuizSession>
+    suspend fun getSession(
+        source: String = "enrolled",
+        deckId: String? = null,
+    ): Result<QuizSession>
 
     /**
      * Reports a graded answer to the backend.

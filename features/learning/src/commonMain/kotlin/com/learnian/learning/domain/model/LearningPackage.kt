@@ -59,6 +59,7 @@ data class LearningPackage(
     val title: String,
     val description: String,
     val category: PackageCategory,
+    val deckKind: String = "curated",
     val cefrBand: CefrBand,
     val cefrBands: Set<CefrBand> = setOf(cefrBand),
     val levelLabel: String,
@@ -77,6 +78,9 @@ data class LearningPackage(
     val highlights: List<String> = emptyList(),
     val testimonial: PackageTestimonial? = null,
 ) {
+    /** True when this package is a dynamic user-saved collection. */
+    val isSavedCollection: Boolean get() = deckKind == "saved_collection"
+
     /** Estimated number of days to finish the package with [dailyNewWords] new words per day. */
     fun estimatedDays(dailyNewWords: Int): Int {
         if (dailyNewWords <= 0) return 0

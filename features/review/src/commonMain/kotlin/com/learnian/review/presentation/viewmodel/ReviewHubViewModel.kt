@@ -59,7 +59,10 @@ class ReviewHubViewModel(
                 ReviewHubEffect.StartQuickReview(intent.wordId),
             )
 
+            ReviewHubIntent.StartSavedReview -> sendEffect(ReviewHubEffect.OpenSavedReview)
             ReviewHubIntent.StartFreeBrowse -> sendEffect(ReviewHubEffect.OpenFreeBrowse)
+            ReviewHubIntent.StartSavedQuiz -> sendEffect(ReviewHubEffect.OpenSavedQuiz)
+            ReviewHubIntent.OpenLearningPacks -> sendEffect(ReviewHubEffect.OpenLearningPacks)
         }
     }
 

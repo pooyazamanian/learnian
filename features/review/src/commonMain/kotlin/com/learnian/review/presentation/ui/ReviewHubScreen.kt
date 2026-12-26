@@ -50,7 +50,10 @@ import org.koin.compose.viewmodel.koinViewModel
 fun ReviewHubScreen(
     onNavigateToWordDetail: (String) -> Unit,
     onStartReview: (String) -> Unit,
+    onStartSavedReview: () -> Unit = {},
     onStartFreeBrowse: () -> Unit = {},
+    onStartSavedQuiz: () -> Unit = {},
+    onOpenLearningPacks: () -> Unit = {},
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(
         horizontal = AppPaddings.ScreenHorizontal,
@@ -72,7 +75,10 @@ fun ReviewHubScreen(
             when (effect) {
                 is ReviewHubEffect.OpenWordDetail -> onNavigateToWordDetail(effect.wordId)
                 is ReviewHubEffect.StartQuickReview -> onStartReview(effect.wordId)
+                ReviewHubEffect.OpenSavedReview -> onStartSavedReview()
                 ReviewHubEffect.OpenFreeBrowse -> onStartFreeBrowse()
+                ReviewHubEffect.OpenSavedQuiz -> onStartSavedQuiz()
+                ReviewHubEffect.OpenLearningPacks -> onOpenLearningPacks()
                 is ReviewHubEffect.ShowToast -> toastHostState.show(
                     toastScope,
                     effect.message.asStringAsync(),
@@ -154,8 +160,14 @@ fun ReviewHubScreen(
                     onWordClick = { wordId ->
                         viewModel.dispatch(ReviewHubIntent.OpenWord(wordId))
                     },
-                    onStartReview = { wordId ->
-                        viewModel.dispatch(ReviewHubIntent.StartReview(wordId))
+                    onStartReview = {
+                        viewModel.dispatch(ReviewHubIntent.StartSavedReview)
+                    },
+                    onStartQuiz = {
+                        viewModel.dispatch(ReviewHubIntent.StartSavedQuiz)
+                    },
+                    onOpenLearningPacks = {
+                        viewModel.dispatch(ReviewHubIntent.OpenLearningPacks)
                     },
                 )
             }
