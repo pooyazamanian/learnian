@@ -1,89 +1,108 @@
-# Project-Specific R8 / ProGuard Keep Rules for Learnian
+# ==============================================================================
+# R8 / ProGuard Rules — Learnian (Release)
+# ==============================================================================
+# Built on `proguard-android-optimize.txt` with R8 full mode enabled.
+# All libraries (Compose, Firebase, Ktor, OkHttp, SQLDelight, Koin, AndroidX,
+# Glance, Play Services) ship their own consumer R8 rules automatically.
+# Only add rules here that are strictly required to prevent runtime crashes,
+# preserve Crashlytics de-obfuscation, or keep reflection-free names intact.
 
 # ------------------------------------------------------------------------------
-# General Attributes & Optimization Settings
+# 1. Crashlytics Stack Traces & Generic Metadata
 # ------------------------------------------------------------------------------
--keepattributes *Annotation*, Signature, InnerClasses, EnclosingMethod, SourceFile, LineNumberTable
--keepattributes RuntimeVisibleAnnotations, RuntimeInvisibleAnnotations
--keepattributes RuntimeVisibleParameterAnnotations, RuntimeInvisibleParameterAnnotations
+-keepattributes SourceFile,LineNumberTable
+-keepattributes Signature,InnerClasses,EnclosingMethod
+-keepattributes *Annotation*
 -renamesourcefileattribute SourceFile
 
 # ------------------------------------------------------------------------------
-# App Data Models, DTOs & Domain Objects
+# 2. Screen Analytics Names (`AppRoute::class.simpleName`)
 # ------------------------------------------------------------------------------
--keep class com.learnian.**.dto.** { *; }
--keep class com.learnian.**.model.** { *; }
--keep class com.learnian.core.database.** { *; }
+# Without this, R8 obfuscates route class names to "a", "b", "c" in Firebase
+# Analytics & BigQuery screen_view events.
+-keepnames class com.learnian.core.ui.navigation.AppRoute
+-keepnames class com.learnian.core.ui.navigation.AppRoute$**
 
 # ------------------------------------------------------------------------------
-# Kotlin & Coroutines
+# 3. Kotlinx Serialization (Exact Official Minimal Rules)
 # ------------------------------------------------------------------------------
--keepclassmembers class * {
-    @kotlin.jvm.Volatile <fields>;
+-keepattributes RuntimeVisibleAnnotations,AnnotationDefault
+
+# Keep serializer companion & generated $$serializer only for @Serializable types
+-if @kotlinx.serialization.Serializable class **
+-keepclassmembers class <1> {
+    static <1>$Companion Companion;
 }
--keep class kotlinx.coroutines.android.AndroidDispatcherFactory { *; }
--keep class kotlinx.coroutines.CoroutineExceptionHandler { *; }
--keepclassmembers class * extends kotlinx.coroutines.internal.MainDispatcherFactory { *; }
-
-# ------------------------------------------------------------------------------
-# Kotlinx Serialization
-# ------------------------------------------------------------------------------
+-if @kotlinx.serialization.Serializable class ** {
+    static **$* *;
+}
+-keepclassmembers class <2>$<3> {
+    kotlinx.serialization.KSerializer serializer(...);
+}
+-if @kotlinx.serialization.Serializable class **
+-keepclassmembers class <1>$$serializer {
+    *** INSTANCE;
+}
 -keepclassmembers class * {
     @kotlinx.serialization.SerialName <fields>;
-    @kotlinx.serialization.Serializable <fields>;
 }
--keepclassmembers class *$$serializer { *; }
--keepclassmembers class * {
-    *** Companion;
-}
--keepclassmembers class *$Companion {
-    *** serializer(...);
+
+# Preserve enum values() / valueOf() for @Serializable enums
+-if @kotlinx.serialization.Serializable enum **
+-keepclassmembers class <1> {
+    public static <1>[] values();
+    public static <1> valueOf(java.lang.String);
 }
 
 # ------------------------------------------------------------------------------
-# Ktor Client & OkHttp (Network)
+# 4. Kotlin Coroutines & KMP Metadata
 # ------------------------------------------------------------------------------
--keep class io.ktor.** { *; }
--dontwarn io.ktor.**
+-dontwarn kotlin.jvm.internal.**
+-dontwarn kotlinx.coroutines.**
+
+# ------------------------------------------------------------------------------
+# 5. Ktor / OkHttp Optional JVM-only References
+# ------------------------------------------------------------------------------
 -dontwarn io.netty.**
 -dontwarn org.slf4j.**
-
--keepattributes Signature, Annotation
--keep class **.PublicSuffixDatabase { *; }
 -dontwarn okhttp3.internal.platform.**
--dontwarn okhttp3.internal.publicsuffix.**
+-dontwarn org.conscrypt.**
+-dontwarn org.bouncycastle.**
+-dontwarn org.openjsse.**
 -dontwarn org.codehaus.mojo.animal_sniffer.IgnoreJRERequirement
--dontwarn okio.**
 
 # ------------------------------------------------------------------------------
-# Koin (Dependency Injection)
+# 6. WorkManager & Room (pulled in transitively by Glance AppWidget)
 # ------------------------------------------------------------------------------
--keep class io.insertkoin.** { *; }
--keepclassmembers class * {
-    @io.insertkoin.** *;
+# Room instantiates `*_Impl` classes (such as WorkDatabase_Impl) via reflection.
+-keep class * extends androidx.room.RoomDatabase {
+    public <init>();
 }
--dontwarn io.insertkoin.**
+-keep class androidx.work.impl.WorkDatabase
+-keep class androidx.work.impl.WorkDatabase_Impl {
+    public <init>();
+}
+-keep class * extends androidx.work.ListenableWorker {
+    public <init>(android.content.Context, androidx.work.WorkerParameters);
+}
+-keep class * extends androidx.work.InputMerger {
+    public <init>();
+}
+-keep class * extends androidx.startup.Initializer {
+    public <init>();
+}
 
 # ------------------------------------------------------------------------------
-# SQLDelight (Database Driver & Generated Queries)
+# 7. AndroidX Security Crypto & Optional Vendor SDK Warnings
 # ------------------------------------------------------------------------------
--keep class app.cash.sqldelight.** { *; }
--keepclassmembers class * implements **.ColumnAdapter { *; }
--keep class **.AppDatabaseImpl { *; }
--keep class **.AppDatabase { *; }
-
-# ------------------------------------------------------------------------------
-# Multiplatform Settings & AndroidX Security Crypto
-# ------------------------------------------------------------------------------
--keep class androidx.security.crypto.** { *; }
 -dontwarn androidx.security.crypto.**
--keep class com.russhwolf.settings.** { *; }
+-dontwarn com.google.errorprone.annotations.**
+-dontwarn javax.annotation.**
 
 # ------------------------------------------------------------------------------
-# Jetpack Compose / Compose Multiplatform
+# 8. Strip Verbose Debug Logging in Release Builds
 # ------------------------------------------------------------------------------
--keepclassmembers class * {
-    @androidx.compose.runtime.Composable *;
+-assumenosideeffects class android.util.Log {
+    public static int d(...);
+    public static int v(...);
 }
--keep class androidx.compose.** { *; }
--dontwarn androidx.compose.**

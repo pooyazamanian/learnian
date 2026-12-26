@@ -24,9 +24,26 @@ actual val platformNetworkModule: Module = module {
             @Suppress("DEPRECATION")
             packageInfo.versionCode.toLong()
         }
+        val appInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            context.packageManager.getApplicationInfo(
+                context.packageName,
+                PackageManager.ApplicationInfoFlags.of(PackageManager.GET_META_DATA.toLong()),
+            )
+        } else {
+            @Suppress("DEPRECATION")
+            context.packageManager.getApplicationInfo(
+                context.packageName,
+                PackageManager.GET_META_DATA,
+            )
+        }
+        val logicalVersionCode = appInfo.metaData
+            ?.getInt("com.lurnian.base_version_code", 0)
+            ?.takeIf { it > 0 }
+            ?.toLong()
+            ?: versionCode
         BuildInfo(
             versionName = packageInfo.versionName ?: "",
-            versionCode = versionCode,
+            versionCode = logicalVersionCode,
         )
     }
 }

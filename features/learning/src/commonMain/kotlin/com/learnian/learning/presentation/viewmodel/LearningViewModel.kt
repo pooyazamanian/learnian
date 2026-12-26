@@ -35,7 +35,7 @@ class LearningViewModel(
                 Analytics.track(
                     AnalyticsEvent.LearningFilterChanged(
                         filterType = "category",
-                        value = intent.category.name.lowercase(),
+                        value = intent.category?.name?.lowercase() ?: "unknown",
                     ),
                 )
             }

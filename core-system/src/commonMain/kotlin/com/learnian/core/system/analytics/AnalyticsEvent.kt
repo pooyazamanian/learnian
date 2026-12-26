@@ -11,6 +11,10 @@ enum class AnalyticsUserProperty(val key: String) {
     CEFR_LEVEL("cefr_level"),
     PUSH_ENABLED("push_enabled"),
     STREAK_DAYS("streak_days"),
+    STORE_CHANNEL("store_channel"),
+    INSTALL_ABI("install_abi"),
+    IDENTITY_HASH("identity_hash"),
+    FIRST_LOGIN_TIME("first_login_time"),
 }
 
 /**
@@ -32,6 +36,39 @@ sealed class AnalyticsEvent(
     data class AppOpened(val source: String = "direct") : AnalyticsEvent(
         name = "app_opened",
         params = mapOf("source" to source),
+    )
+
+    data class FirstInstall(
+        val storeChannel: String,
+        val installAbi: String,
+    ) : AnalyticsEvent(
+        name = "first_install",
+        params = mapOf(
+            "store_channel" to storeChannel,
+            "install_abi" to installAbi,
+        ),
+    )
+
+    data class FirstLogin(
+        val method: String = "phone_otp",
+        val identityHash: String? = null,
+    ) : AnalyticsEvent(
+        name = "first_login",
+        params = mapOf(
+            "method" to method,
+            "identity_hash" to identityHash,
+        ),
+    )
+
+    data class ReturningLogin(
+        val method: String = "phone_otp",
+        val identityHash: String? = null,
+    ) : AnalyticsEvent(
+        name = "returning_login",
+        params = mapOf(
+            "method" to method,
+            "identity_hash" to identityHash,
+        ),
     )
 
     data object SessionExpired : AnalyticsEvent(name = "session_expired")

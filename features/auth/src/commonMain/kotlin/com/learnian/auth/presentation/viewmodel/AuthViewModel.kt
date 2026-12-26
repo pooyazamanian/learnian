@@ -13,8 +13,11 @@ import com.learnian.auth.presentation.mvi.AuthState
 import com.learnian.auth.presentation.mvi.AuthStep
 import com.learnian.base.BaseViewModel
 import com.learnian.base.UiText
+import com.learnian.core.network.util.currentEpochMillis
 import com.learnian.core.system.analytics.Analytics
 import com.learnian.core.system.analytics.AnalyticsEvent
+import com.learnian.core.system.analytics.AnalyticsUserProperty
+import com.learnian.core.system.analytics.IdentityHasher
 import com.learnian.core.ui.component.toast.ClayToastType
 import com.learnian.core.view.resources.Res
 import com.learnian.core.view.resources.auth_sso_google
@@ -108,7 +111,23 @@ class AuthViewModel(
                 }
                 is VerifyOtpResult.Success -> {
                     countdownJob?.cancel()
-                    Analytics.setUserId(result.session.userId)
+                    val identityHash = IdentityHasher.hashPhone(
+                        result.session.phoneNumber.ifBlank { currentState.phoneNumber },
+                    )
+                    Analytics.setUserId(result.session.userId.ifBlank { identityHash })
+                    if (identityHash != null) {
+                        Analytics.setUserProperty(AnalyticsUserProperty.IDENTITY_HASH, identityHash)
+                    }
+                    Analytics.setUserProperty(
+                        AnalyticsUserProperty.FIRST_LOGIN_TIME,
+                        currentEpochMillis().toString(),
+                    )
+                    Analytics.track(
+                        AnalyticsEvent.FirstLogin(
+                            method = "phone_otp",
+                            identityHash = identityHash,
+                        ),
+                    )
                     Analytics.track(AnalyticsEvent.AuthSucceeded(method = "phone_otp"))
                     updateState {
                         copy(

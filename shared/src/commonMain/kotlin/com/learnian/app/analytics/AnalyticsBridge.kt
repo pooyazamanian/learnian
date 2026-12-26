@@ -1,7 +1,9 @@
 package com.learnian.app.analytics
 
 import com.learnian.core.system.analytics.Analytics
+import com.learnian.core.system.analytics.AnalyticsEvent
 import com.learnian.core.system.analytics.AnalyticsProvider
+import com.learnian.core.system.analytics.AnalyticsUserProperty
 
 /**
  * Swift-friendly bridge exported by the `Shared` framework so iOS can register
@@ -52,5 +54,14 @@ object AnalyticsBridge {
 
     fun removeProvider(id: String) {
         Analytics.removeProvider(id)
+    }
+
+    fun setInstallMetadata(storeChannel: String, installAbi: String) {
+        Analytics.setUserProperty(AnalyticsUserProperty.STORE_CHANNEL, storeChannel)
+        Analytics.setUserProperty(AnalyticsUserProperty.INSTALL_ABI, installAbi)
+    }
+
+    fun trackFirstInstall(storeChannel: String, installAbi: String) {
+        Analytics.track(AnalyticsEvent.FirstInstall(storeChannel = storeChannel, installAbi = installAbi))
     }
 }

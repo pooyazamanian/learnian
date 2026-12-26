@@ -28,6 +28,14 @@
             </intent-filter>
         </activity>
 
+        <!-- Store channel and logical base versionCode used by Analytics and version-check -->
+        <meta-data
+            android:name="com.lurnian.store_channel"
+            android:value="${storeChannel}" />
+        <meta-data
+            android:name="com.lurnian.base_version_code"
+            android:value="${baseVersionCode}" />
+
         <!-- Disable automatic Activity-based screen tracking so Compose screens are reported properly -->
         <meta-data
             android:name="google_analytics_automatic_screen_reporting_enabled"

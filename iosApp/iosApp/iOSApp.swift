@@ -13,6 +13,12 @@ final class AppDelegate: NSObject, UIApplicationDelegate, MessagingDelegate, UNU
         FirebaseApp.configure()
         // Plug in or swap to AdTrace / Metrix here with zero shared-code changes:
         FirebaseAnalyticsProvider.register()
+        AnalyticsBridge.shared.setInstallMetadata(storeChannel: "app_store", installAbi: "ios_arm64")
+        let defaults = UserDefaults.standard
+        if !defaults.bool(forKey: "first_install_logged") {
+            defaults.set(true, forKey: "first_install_logged")
+            AnalyticsBridge.shared.trackFirstInstall(storeChannel: "app_store", installAbi: "ios_arm64")
+        }
         PushTokenBridge.shared.registerPlatformHandlers(
             onTopicSubscription: { topic, subscribe in
                 if subscribe.boolValue {
